@@ -8,8 +8,8 @@ namespace HyperfoldCheckout.Checkout;
 // ── Enums ───────────────────────────────────────────────
 
 enum CheckoutStatus {
-  CREATED,
-  IN_PROGRESS,
+  OPEN,
+  READY,
   PAYMENT_PENDING,
   COMPLETED,
   CANCELLED,
@@ -20,6 +20,7 @@ enum DeliveryMethod {
   SHIPPING,
   COLLECTION,
   DIGITAL,
+  CLICK_AND_COLLECT,
 }
 
 enum PaymentStatus {
@@ -52,7 +53,22 @@ model CustomerDetails {
   phone?: string;
 }
 
-// ── Delivery ────────────────────────────────────────────
+// ── Billing ─────────────────────────────────────────────
+
+model BillingDetails {
+  address: Address;
+  companyName?: string;
+  taxId?: string;
+}
+
+// ── Shipping ────────────────────────────────────────────
+
+model ShippingDetails {
+  address: Address;
+  instructions?: string;
+}
+
+// ── Collection ──────────────────────────────────────────
 
 model CollectionLocation {
   id: string;
@@ -60,10 +76,36 @@ model CollectionLocation {
   address: Address;
 }
 
-model DeliveryDetails {
+model CollectionSlot {
+  id: string;
+
+  @doc("ISO-8601 date (e.g. 2025-06-15)")
+  date: string;
+
+  @doc("Time in HH:MM format (e.g. 09:00)")
+  startTime: string;
+
+  @doc("Time in HH:MM format (e.g. 10:00)")
+  endTime: string;
+
+  available: boolean;
+}
+
+model CollectionDetails {
+  locationId: string;
+  location?: CollectionLocation;
+  slot?: CollectionSlot;
+  collectorName?: string;
+  collectorPhone?: string;
+  pickupInstructions?: string;
+}
+
+// ── Fulfilment ──────────────────────────────────────────
+
+model FulfilmentDetails {
   method: DeliveryMethod;
-  address?: Address;
-  collectionLocation?: CollectionLocation;
+  shipping?: ShippingDetails;
+  collection?: CollectionDetails;
 }
 
 // ── Basket ──────────────────────────────────────────────
@@ -108,6 +150,21 @@ model PaymentResult {
   currency: HyperfoldCheckout.Currency;
 }
 
+// ── Recommendations ─────────────────────────────────────
+
+model RecommendedItem {
+  productId?: string;
+  serviceId?: string;
+  name: string;
+  description?: string;
+  price: HyperfoldCheckout.BigDecimalString;
+  currency: HyperfoldCheckout.Currency;
+  imageUrl?: string;
+
+  @doc("Reason this item is recommended (e.g. 'Frequently bought together')")
+  reason?: string;
+}
+
 // ── Checkout Session ────────────────────────────────────
 
 model CheckoutSessionSummary {
@@ -116,17 +173,19 @@ model CheckoutSessionSummary {
   merchantId: string;
   itemCount: int32;
   subtotal: HyperfoldCheckout.BigDecimalString;
-  currency: HyperfoldCheckout.Currency;
+  currency?: HyperfoldCheckout.Currency;
   createdAt: HyperfoldCheckout.Timestamp;
 }
 
 model CheckoutSessionDetails extends CheckoutSessionSummary {
   basket: BasketDetails;
   customer?: CustomerDetails;
-  billing?: Address;
-  delivery?: DeliveryDetails;
+  billing?: BillingDetails;
+  fulfilment?: FulfilmentDetails;
   payment?: PaymentResult;
   totals: OrderTotals;
+  recommendations?: RecommendedItem[];
+  lockedAt?: HyperfoldCheckout.Timestamp;
   expiresAt?: HyperfoldCheckout.Timestamp;
   updatedAt: HyperfoldCheckout.Timestamp;
 }

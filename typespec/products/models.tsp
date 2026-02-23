@@ -34,3 +34,15 @@ model ProductDetails extends ProductSummary {
   variants?: ProductVariant[];
   createdAt: HyperfoldCheckout.Timestamp;
 }
+
+// ── Recommendations ─────────────────────────────────────
+
+model ProductRecommendation {
+  product: ProductSummary;
+
+  @doc("Relevance score between 0.0 and 1.0")
+  score?: float32;
+
+  @doc("Human-readable reason (e.g. 'Frequently bought together')")
+  reason?: string;
+}

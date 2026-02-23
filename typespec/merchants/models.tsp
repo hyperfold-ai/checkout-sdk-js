@@ -42,3 +42,24 @@ model MerchantDetails extends MerchantSummary {
   capabilities: string[];
   createdAt: HyperfoldCheckout.Timestamp;
 }
+
+// ── Checkout Capabilities ───────────────────────────────
+
+model MerchantCapabilities {
+  merchantId: string;
+
+  @doc("ISO-4217 currency codes the merchant accepts")
+  currencies: HyperfoldCheckout.Currency[];
+
+  @doc("ISO 3166-1 alpha-2 country codes the merchant ships/serves")
+  countries: string[];
+
+  @doc("Accepted payment methods (e.g. card, apple_pay, google_pay, bank_transfer)")
+  paymentMethods: string[];
+
+  @doc("Supported delivery/fulfilment methods")
+  deliveryMethods: string[];
+
+  @doc("Additional merchant features (e.g. gift_wrapping, subscriptions, loyalty_points)")
+  features: string[];
+}

@@ -61,3 +61,20 @@ interface ProductExtraction {
     };
   } | HyperfoldCheckout.ValidationError | HyperfoldCheckout.InternalError;
 }
+
+@route("/v1/products/recommendations")
+interface ProductRecommendations {
+  @doc("Get product recommendations based on product IDs, merchant, or category")
+  @get list(
+    @doc("Comma-separated product IDs to base recommendations on")
+    @query productIds?: string,
+    @query merchantId?: string,
+    @query category?: string,
+    @query limit?: int32,
+  ): {
+    @statusCode statusCode: 200;
+    @body body: {
+      data: ProductRecommendation[];
+    };
+  } | HyperfoldCheckout.InternalError;
+}

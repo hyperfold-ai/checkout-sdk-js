@@ -20,42 +20,34 @@ async function fluentApiExample() {
 
   console.log("=== Fluent Session API ===\n");
 
-  // Step 1: Create a checkout session — returns a CheckoutSession
+  // Step 1: Create a checkout session — only merchantId is required
   console.log("Step 1: Creating checkout session...");
   const session = await client.checkouts.create({
     merchantId: "merchant_123",
-    currency: "GBP",
-    items: [
-      {
-        productId: "prod_001",
-        name: "Organic Sourdough Bread",
-        quantity: 2,
-        unitPrice: "4.50",
-      },
-    ],
   });
   console.log(`  Created checkout: ${session.id}`);
   console.log(`  Status: ${session.data.status}`);
-  console.log(
-    `  Subtotal: ${session.data.totals.subtotal} ${session.data.totals.currency}`,
-  );
 
   // Step 2: Add items — each call returns an updated CheckoutSession
   console.log("\nStep 2: Adding items to basket...");
-  const withEggs = await session.items.add({
+  const withBread = await session.items.add({
+    productId: "prod_001",
+    name: "Organic Sourdough Bread",
+    quantity: 2,
+    unitPrice: "4.50",
+  });
+  const withMore = await withBread.items.add({
     productId: "prod_002",
     name: "Free-range Eggs (12 pack)",
     quantity: 1,
     unitPrice: "3.99",
   });
-  console.log(`  Items in basket: ${withEggs.data.basket.itemCount}`);
-  console.log(
-    `  Subtotal: ${withEggs.data.totals.subtotal} ${withEggs.data.totals.currency}`,
-  );
+  console.log(`  Items in basket: ${withMore.data.basket.itemCount}`);
+  console.log(`  Subtotal: ${withMore.data.totals.subtotal}`);
 
   // Step 3: Set customer details
   console.log("\nStep 3: Setting customer details...");
-  const withCustomer = await withEggs.setCustomer({
+  const withCustomer = await withMore.setCustomer({
     email: "alice@example.com",
     firstName: "Alice",
     lastName: "Smith",
@@ -63,10 +55,9 @@ async function fluentApiExample() {
   });
   console.log("  Customer details set");
 
-  // Step 4: Set delivery — shipping to home address
-  console.log("\nStep 4: Setting delivery address...");
-  const withDelivery = await withCustomer.setDelivery({
-    method: "SHIPPING",
+  // Step 4: Set billing
+  console.log("\nStep 4: Setting billing address...");
+  const withBilling = await withCustomer.setBilling({
     address: {
       line1: "42 High Street",
       city: "London",
@@ -74,11 +65,34 @@ async function fluentApiExample() {
       country: "GB",
     },
   });
-  console.log("  Delivery address set");
+  console.log("  Billing address set");
 
-  // Step 5: Complete checkout with agentic payment token
-  console.log("\nStep 5: Completing checkout...");
-  const completed = await withDelivery.complete({
+  // Step 5: Set fulfilment — shipping
+  console.log("\nStep 5: Setting fulfilment (shipping)...");
+  const withFulfilment = await withBilling.setFulfilment({
+    method: "SHIPPING",
+    shipping: {
+      address: {
+        line1: "42 High Street",
+        city: "London",
+        postalCode: "SW1A 1AA",
+        country: "GB",
+      },
+      instructions: "Leave at the door",
+    },
+  });
+  console.log("  Fulfilment set to SHIPPING");
+
+  // Step 6: Check recommendations
+  console.log("\nStep 6: Checking recommendations...");
+  const recs = await withFulfilment.recommendations({ limit: 3 });
+  for (const item of recs.data ?? []) {
+    console.log(`  Recommended: ${item.name} — ${item.price} (${item.reason})`);
+  }
+
+  // Step 7: Complete checkout with agentic payment token
+  console.log("\nStep 7: Completing checkout...");
+  const completed = await withFulfilment.complete({
     agenticPaymentToken: "apt_live_xxxxxxxxxxxxxxxxxxxx",
   });
   console.log(`  Status: ${completed.data.status}`);
@@ -96,7 +110,6 @@ async function explicitIdExample() {
 
   console.log("\n=== Explicit-ID API (also available) ===\n");
 
-  // The traditional API still works — pass checkoutId to each call
   const session = await client.checkouts.create({
     merchantId: "merchant_456",
     currency: "USD",
@@ -115,14 +128,24 @@ async function explicitIdExample() {
     email: "bob@example.com",
   });
 
-  await client.checkouts.setDelivery(checkoutId, {
-    method: "SHIPPING",
+  await client.checkouts.billing.set(checkoutId, {
     address: {
       line1: "123 Main St",
       city: "New York",
-      state: "NY",
       postalCode: "10001",
       country: "US",
+    },
+  });
+
+  await client.checkouts.fulfilment.set(checkoutId, {
+    method: "SHIPPING",
+    shipping: {
+      address: {
+        line1: "123 Main St",
+        city: "New York",
+        postalCode: "10001",
+        country: "US",
+      },
     },
   });
 

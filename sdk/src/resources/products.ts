@@ -5,6 +5,7 @@ import { Resource } from "../resource.js";
 type SearchPath = paths["/v1/products"];
 type ItemPath = paths["/v1/products/{productId}"];
 type ExtractPath = paths["/v1/products/extract"];
+type RecommendationsPath = paths["/v1/products/recommendations"];
 
 export class Products extends Resource {
   async search(
@@ -50,6 +51,29 @@ export class Products extends Resource {
     return this._unwrap(
       this._client.POST("/v1/products/extract", {
         body,
+        headers: this._auth(options),
+        signal: options?.signal,
+      }),
+    );
+  }
+
+  /**
+   * Get product recommendations based on product IDs, merchant, or category.
+   *
+   * ```ts
+   * const recs = await client.products.recommendations({
+   *   productIds: "prod_001,prod_002",
+   *   limit: 5,
+   * });
+   * ```
+   */
+  async recommendations(
+    query?: RecommendationsPath["get"]["parameters"]["query"],
+    options?: RequestOptions,
+  ) {
+    return this._unwrap(
+      this._client.GET("/v1/products/recommendations", {
+        params: { query },
         headers: this._auth(options),
         signal: options?.signal,
       }),

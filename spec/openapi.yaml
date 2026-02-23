@@ -97,36 +97,15 @@ paths:
                 items:
                   type: array
                   items:
-                    type: object
-                    properties:
-                      productId:
-                        type: string
-                      serviceId:
-                        type: string
-                      name:
-                        type: string
-                      quantity:
-                        type: integer
-                        format: int32
-                      unitPrice:
-                        $ref: '#/components/schemas/BigDecimalString'
-                      metadata:
-                        type: object
-                        additionalProperties:
-                          type: string
-                    required:
-                      - name
-                      - quantity
-                      - unitPrice
+                    $ref: '#/components/schemas/Checkout.CreateItemInput'
                 customer:
                   $ref: '#/components/schemas/Checkout.CustomerDetails'
                 billing:
-                  $ref: '#/components/schemas/Checkout.Address'
-                delivery:
-                  $ref: '#/components/schemas/Checkout.DeliveryDetails'
+                  $ref: '#/components/schemas/Checkout.BillingDetails'
+                fulfilment:
+                  $ref: '#/components/schemas/Checkout.FulfilmentDetails'
               required:
                 - merchantId
-                - currency
   /v1/checkouts/{checkoutId}:
     get:
       operationId: Checkouts_get
@@ -192,6 +171,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotFoundError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictError'
         '500':
           description: Server error
           content:
@@ -208,9 +193,9 @@ paths:
                 customer:
                   $ref: '#/components/schemas/Checkout.CustomerDetailsUpdate'
                 billing:
-                  $ref: '#/components/schemas/Checkout.AddressUpdate'
-                delivery:
-                  $ref: '#/components/schemas/Checkout.DeliveryDetailsUpdate'
+                  $ref: '#/components/schemas/Checkout.BillingDetailsUpdate'
+                fulfilment:
+                  $ref: '#/components/schemas/Checkout.FulfilmentDetailsUpdate'
     delete:
       operationId: Checkouts_cancel
       parameters:
@@ -222,6 +207,111 @@ paths:
       responses:
         '204':
           description: 'There is no content to send for this request, but the headers may be useful. '
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+  /v1/checkouts/{checkoutId}/billing:
+    put:
+      operationId: CheckoutBilling_set
+      parameters:
+        - name: checkoutId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Checkout.CheckoutSessionDetails'
+                required:
+                  - data
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Checkout.BillingDetails'
+  /v1/checkouts/{checkoutId}/collection-slots:
+    get:
+      operationId: CheckoutCollectionSlots_list
+      description: List available collection time slots for a checkout
+      parameters:
+        - name: checkoutId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Checkout.CollectionSlot'
+                required:
+                  - data
         '404':
           description: The server cannot find the requested resource.
           content:
@@ -327,6 +417,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotFoundError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictError'
         '500':
           description: Server error
           content:
@@ -339,9 +435,9 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Checkout.CustomerDetails'
-  /v1/checkouts/{checkoutId}/delivery:
+  /v1/checkouts/{checkoutId}/fulfilment:
     put:
-      operationId: CheckoutDelivery_set
+      operationId: CheckoutFulfilment_set
       parameters:
         - name: checkoutId
           in: path
@@ -372,6 +468,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotFoundError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictError'
         '500':
           description: Server error
           content:
@@ -383,10 +485,69 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Checkout.DeliveryDetails'
+              $ref: '#/components/schemas/Checkout.FulfilmentDetails'
   /v1/checkouts/{checkoutId}/items:
+    put:
+      operationId: CheckoutItems_set
+      description: Replace all items in the basket
+      parameters:
+        - name: checkoutId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Checkout.CheckoutSessionDetails'
+                required:
+                  - data
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Checkout.CreateItemInput'
+              required:
+                - items
     post:
       operationId: CheckoutItems_add
+      description: Add a single item to the basket
       parameters:
         - name: checkoutId
           in: path
@@ -417,6 +578,64 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotFoundError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Checkout.CreateItemInput'
+  /v1/checkouts/{checkoutId}/items/batch:
+    post:
+      operationId: CheckoutItems_addBatch
+      description: Add multiple items to the basket in a single request
+      parameters:
+        - name: checkoutId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Checkout.CheckoutSessionDetails'
+                required:
+                  - data
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictError'
         '500':
           description: Server error
           content:
@@ -430,25 +649,71 @@ paths:
             schema:
               type: object
               properties:
-                productId:
-                  type: string
-                serviceId:
-                  type: string
-                name:
-                  type: string
-                quantity:
-                  type: integer
-                  format: int32
-                unitPrice:
-                  $ref: '#/components/schemas/BigDecimalString'
-                metadata:
-                  type: object
-                  additionalProperties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Checkout.CreateItemInput'
+              required:
+                - items
+  /v1/checkouts/{checkoutId}/items/remove:
+    post:
+      operationId: CheckoutItems_removeBatch
+      description: Remove multiple items from the basket by their IDs
+      parameters:
+        - name: checkoutId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Checkout.CheckoutSessionDetails'
+                required:
+                  - data
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                itemIds:
+                  type: array
+                  items:
                     type: string
               required:
-                - name
-                - quantity
-                - unitPrice
+                - itemIds
   /v1/checkouts/{checkoutId}/items/{itemId}:
     patch:
       operationId: CheckoutItems_update
@@ -487,6 +752,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotFoundError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictError'
         '500':
           description: Server error
           content:
@@ -530,6 +801,55 @@ paths:
                 properties:
                   data:
                     $ref: '#/components/schemas/Checkout.CheckoutSessionDetails'
+                required:
+                  - data
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+  /v1/checkouts/{checkoutId}/recommendations:
+    get:
+      operationId: CheckoutRecommendations_list
+      description: Get recommended items for the current checkout basket
+      parameters:
+        - name: checkoutId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Checkout.RecommendedItem'
                 required:
                   - data
         '404':
@@ -680,6 +1000,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InternalError'
+  /v1/merchants/{merchantId}/capabilities:
+    get:
+      operationId: MerchantCheckoutCapabilities_get
+      description: Discover supported currencies, countries, payment methods, and delivery options for a merchant
+      parameters:
+        - name: merchantId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Merchant.MerchantCapabilities'
+                required:
+                  - data
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
   /v1/products:
     get:
       operationId: Products_search
@@ -807,6 +1161,57 @@ paths:
                   type: string
               required:
                 - prompt
+  /v1/products/recommendations:
+    get:
+      operationId: ProductRecommendations_list
+      description: Get product recommendations based on product IDs, merchant, or category
+      parameters:
+        - name: productIds
+          in: query
+          required: false
+          description: Comma-separated product IDs to base recommendations on
+          schema:
+            type: string
+          explode: false
+        - name: merchantId
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product.ProductRecommendation'
+                required:
+                  - data
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
   /v1/products/{productId}:
     get:
       operationId: Products_get
@@ -1080,6 +1485,26 @@ components:
           type: object
           additionalProperties:
             type: string
+    Checkout.BillingDetails:
+      type: object
+      required:
+        - address
+      properties:
+        address:
+          $ref: '#/components/schemas/Checkout.Address'
+        companyName:
+          type: string
+        taxId:
+          type: string
+    Checkout.BillingDetailsUpdate:
+      type: object
+      properties:
+        address:
+          $ref: '#/components/schemas/Checkout.AddressUpdate'
+        companyName:
+          type: string
+        taxId:
+          type: string
     Checkout.CheckoutSessionDetails:
       type: object
       required:
@@ -1092,13 +1517,19 @@ components:
         customer:
           $ref: '#/components/schemas/Checkout.CustomerDetails'
         billing:
-          $ref: '#/components/schemas/Checkout.Address'
-        delivery:
-          $ref: '#/components/schemas/Checkout.DeliveryDetails'
+          $ref: '#/components/schemas/Checkout.BillingDetails'
+        fulfilment:
+          $ref: '#/components/schemas/Checkout.FulfilmentDetails'
         payment:
           $ref: '#/components/schemas/Checkout.PaymentResult'
         totals:
           $ref: '#/components/schemas/Checkout.OrderTotals'
+        recommendations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Checkout.RecommendedItem'
+        lockedAt:
+          $ref: '#/components/schemas/Timestamp'
         expiresAt:
           $ref: '#/components/schemas/Timestamp'
         updatedAt:
@@ -1113,7 +1544,6 @@ components:
         - merchantId
         - itemCount
         - subtotal
-        - currency
         - createdAt
       properties:
         id:
@@ -1134,12 +1564,44 @@ components:
     Checkout.CheckoutStatus:
       type: string
       enum:
-        - CREATED
-        - IN_PROGRESS
+        - OPEN
+        - READY
         - PAYMENT_PENDING
         - COMPLETED
         - CANCELLED
         - EXPIRED
+    Checkout.CollectionDetails:
+      type: object
+      required:
+        - locationId
+      properties:
+        locationId:
+          type: string
+        location:
+          $ref: '#/components/schemas/Checkout.CollectionLocation'
+        slot:
+          $ref: '#/components/schemas/Checkout.CollectionSlot'
+        collectorName:
+          type: string
+        collectorPhone:
+          type: string
+        pickupInstructions:
+          type: string
+    Checkout.CollectionDetailsUpdate:
+      type: object
+      properties:
+        locationId:
+          type: string
+        location:
+          $ref: '#/components/schemas/Checkout.CollectionLocationUpdate'
+        slot:
+          $ref: '#/components/schemas/Checkout.CollectionSlotUpdate'
+        collectorName:
+          type: string
+        collectorPhone:
+          type: string
+        pickupInstructions:
+          type: string
     Checkout.CollectionLocation:
       type: object
       required:
@@ -1162,6 +1624,66 @@ components:
           type: string
         address:
           $ref: '#/components/schemas/Checkout.AddressUpdate'
+    Checkout.CollectionSlot:
+      type: object
+      required:
+        - id
+        - date
+        - startTime
+        - endTime
+        - available
+      properties:
+        id:
+          type: string
+        date:
+          type: string
+          description: ISO-8601 date (e.g. 2025-06-15)
+        startTime:
+          type: string
+          description: Time in HH:MM format (e.g. 09:00)
+        endTime:
+          type: string
+          description: Time in HH:MM format (e.g. 10:00)
+        available:
+          type: boolean
+    Checkout.CollectionSlotUpdate:
+      type: object
+      properties:
+        id:
+          type: string
+        date:
+          type: string
+          description: ISO-8601 date (e.g. 2025-06-15)
+        startTime:
+          type: string
+          description: Time in HH:MM format (e.g. 09:00)
+        endTime:
+          type: string
+          description: Time in HH:MM format (e.g. 10:00)
+        available:
+          type: boolean
+    Checkout.CreateItemInput:
+      type: object
+      required:
+        - name
+        - quantity
+        - unitPrice
+      properties:
+        productId:
+          type: string
+        serviceId:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        unitPrice:
+          $ref: '#/components/schemas/BigDecimalString'
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
     Checkout.CustomerDetails:
       type: object
       required:
@@ -1186,32 +1708,33 @@ components:
           type: string
         phone:
           type: string
-    Checkout.DeliveryDetails:
-      type: object
-      required:
-        - method
-      properties:
-        method:
-          $ref: '#/components/schemas/Checkout.DeliveryMethod'
-        address:
-          $ref: '#/components/schemas/Checkout.Address'
-        collectionLocation:
-          $ref: '#/components/schemas/Checkout.CollectionLocation'
-    Checkout.DeliveryDetailsUpdate:
-      type: object
-      properties:
-        method:
-          $ref: '#/components/schemas/Checkout.DeliveryMethod'
-        address:
-          $ref: '#/components/schemas/Checkout.AddressUpdate'
-        collectionLocation:
-          $ref: '#/components/schemas/Checkout.CollectionLocationUpdate'
     Checkout.DeliveryMethod:
       type: string
       enum:
         - SHIPPING
         - COLLECTION
         - DIGITAL
+        - CLICK_AND_COLLECT
+    Checkout.FulfilmentDetails:
+      type: object
+      required:
+        - method
+      properties:
+        method:
+          $ref: '#/components/schemas/Checkout.DeliveryMethod'
+        shipping:
+          $ref: '#/components/schemas/Checkout.ShippingDetails'
+        collection:
+          $ref: '#/components/schemas/Checkout.CollectionDetails'
+    Checkout.FulfilmentDetailsUpdate:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/Checkout.DeliveryMethod'
+        shipping:
+          $ref: '#/components/schemas/Checkout.ShippingDetailsUpdate'
+        collection:
+          $ref: '#/components/schemas/Checkout.CollectionDetailsUpdate'
     Checkout.OrderTotals:
       type: object
       required:
@@ -1254,6 +1777,46 @@ components:
         - CAPTURED
         - FAILED
         - REFUNDED
+    Checkout.RecommendedItem:
+      type: object
+      required:
+        - name
+        - price
+        - currency
+      properties:
+        productId:
+          type: string
+        serviceId:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        price:
+          $ref: '#/components/schemas/BigDecimalString'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        imageUrl:
+          type: string
+        reason:
+          type: string
+          description: Reason this item is recommended (e.g. 'Frequently bought together')
+    Checkout.ShippingDetails:
+      type: object
+      required:
+        - address
+      properties:
+        address:
+          $ref: '#/components/schemas/Checkout.Address'
+        instructions:
+          type: string
+    Checkout.ShippingDetailsUpdate:
+      type: object
+      properties:
+        address:
+          $ref: '#/components/schemas/Checkout.AddressUpdate'
+        instructions:
+          type: string
     ConflictError:
       type: object
       required:
@@ -1302,6 +1865,43 @@ components:
           type: string
         country:
           type: string
+    Merchant.MerchantCapabilities:
+      type: object
+      required:
+        - merchantId
+        - currencies
+        - countries
+        - paymentMethods
+        - deliveryMethods
+        - features
+      properties:
+        merchantId:
+          type: string
+        currencies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Currency'
+          description: ISO-4217 currency codes the merchant accepts
+        countries:
+          type: array
+          items:
+            type: string
+          description: ISO 3166-1 alpha-2 country codes the merchant ships/serves
+        paymentMethods:
+          type: array
+          items:
+            type: string
+          description: Accepted payment methods (e.g. card, apple_pay, google_pay, bank_transfer)
+        deliveryMethods:
+          type: array
+          items:
+            type: string
+          description: Supported delivery/fulfilment methods
+        features:
+          type: array
+          items:
+            type: string
+          description: Additional merchant features (e.g. gift_wrapping, subscriptions, loyalty_points)
     Merchant.MerchantDetails:
       type: object
       required:
@@ -1411,6 +2011,20 @@ components:
           $ref: '#/components/schemas/Timestamp'
       allOf:
         - $ref: '#/components/schemas/Product.ProductSummary'
+    Product.ProductRecommendation:
+      type: object
+      required:
+        - product
+      properties:
+        product:
+          $ref: '#/components/schemas/Product.ProductSummary'
+        score:
+          type: number
+          format: float
+          description: Relevance score between 0.0 and 1.0
+        reason:
+          type: string
+          description: Human-readable reason (e.g. 'Frequently bought together')
     Product.ProductSummary:
       type: object
       required:

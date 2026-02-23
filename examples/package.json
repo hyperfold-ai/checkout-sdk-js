@@ -5,9 +5,13 @@
   "description": "Example usage of the @hyperfold-ai/checkout-sdk package",
   "scripts": {
     "merchants:search": "tsx search-merchants.ts",
+    "merchants:capabilities": "tsx merchant-capabilities.ts",
     "products:search": "tsx search-products.ts",
+    "products:recommendations": "tsx product-recommendations.ts",
     "services:search": "tsx search-services.ts",
     "checkout:create": "tsx create-checkout.ts",
+    "checkout:basket": "tsx basket-management.ts",
+    "checkout:collection": "tsx collection-journey.ts",
     "errors": "tsx error-handling.ts"
   },
   "dependencies": {

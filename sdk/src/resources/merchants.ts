@@ -5,6 +5,7 @@ import { Resource } from "../resource.js";
 type SearchPath = paths["/v1/merchants"];
 type ItemPath = paths["/v1/merchants/{merchantId}"];
 type ExtractPath = paths["/v1/merchants/extract"];
+type CapabilitiesPath = paths["/v1/merchants/{merchantId}/capabilities"];
 
 export class Merchants extends Resource {
   async search(
@@ -50,6 +51,25 @@ export class Merchants extends Resource {
     return this._unwrap(
       this._client.POST("/v1/merchants/extract", {
         body,
+        headers: this._auth(options),
+        signal: options?.signal,
+      }),
+    );
+  }
+
+  /**
+   * Discover a merchant's checkout capabilities — supported currencies,
+   * countries, payment methods, delivery options, and features.
+   *
+   * ```ts
+   * const caps = await client.merchants.capabilities("merchant_123");
+   * console.log(caps.data.currencies); // ["GBP", "EUR", "USD"]
+   * ```
+   */
+  async capabilities(merchantId: string, options?: RequestOptions) {
+    return this._unwrap(
+      this._client.GET("/v1/merchants/{merchantId}/capabilities", {
+        params: { path: { merchantId } },
         headers: this._auth(options),
         signal: options?.signal,
       }),

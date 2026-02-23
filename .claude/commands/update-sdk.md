@@ -21,26 +21,52 @@ const client = new HyperfoldCheckout({
 // Search merchants (filter-based GET)
 const merchants = await client.merchants.search({ query: "grocery shop" });
 
+// Discover merchant capabilities
+const caps = await client.merchants.capabilities("merchant_123");
+console.log(caps.data.currencies);  // ["GBP", "EUR", "USD"]
+
 // Agentic prompt extraction (POST)
 const extracted = await client.products.extract({
   prompt: "I need organic bread, eggs, and butter for a family brunch",
   maxTokens: 65536,
 });
 
-// Create checkout — returns a fluent CheckoutSession
+// Product recommendations
+const recs = await client.products.recommendations({
+  productIds: "prod_001,prod_002",
+  limit: 5,
+});
+
+// Create checkout — only merchantId is required, returns a fluent CheckoutSession
 const session = await client.checkouts.create({
   merchantId: "merchant_123",
-  currency: "GBP",
-  items: [{ productId: "prod_001", name: "Coffee", quantity: 1, unitPrice: "12.99" }],
 });
 
 // Fluent API — each call returns a new CheckoutSession
-const updated = await session.items.add({ name: "Eggs", quantity: 1, unitPrice: "3.99" });
-await updated.setCustomer({ email: "alice@example.com" });
-await updated.complete({ agenticPaymentToken: "apt_live_xxxx" });
+const withItem = await session.items.add({ name: "Coffee", quantity: 1, unitPrice: "12.99" });
+const withBatch = await withItem.items.addBatch({ items: [
+  { name: "Eggs", quantity: 1, unitPrice: "3.99" },
+  { name: "Milk", quantity: 2, unitPrice: "1.80" },
+]});
+await withBatch.setCustomer({ email: "alice@example.com" });
+await withBatch.setBilling({ address: { line1: "42 High St", city: "London", postalCode: "SW1A 1AA", country: "GB" } });
+await withBatch.setFulfilment({ method: "SHIPPING", shipping: { address: { line1: "42 High St", city: "London", postalCode: "SW1A 1AA", country: "GB" } } });
+await withBatch.complete({ agenticPaymentToken: "apt_live_xxxx" });
+
+// Basket operations
+await session.items.set({ items: [...] });            // replace all items
+await session.items.removeBatch({ itemIds: [...] });   // remove multiple items
+
+// Checkout recommendations
+const checkoutRecs = await session.recommendations({ limit: 5 });
+
+// Collection slots
+const slots = await session.collectionSlots({ date: "2025-06-15", locationId: "loc_001" });
 
 // Explicit-ID API still works
 await client.checkouts.setCustomer(session.id, { email: "alice@example.com" });
+await client.checkouts.billing.set(session.id, { address: { ... } });
+await client.checkouts.fulfilment.set(session.id, { method: "SHIPPING", ... });
 await client.checkouts.complete(session.id, { agenticPaymentToken: "apt_live_xxxx" });
 
 // Per-request API key override
@@ -99,6 +125,24 @@ async search(
 }
 ```
 
+### GET with path + query params (sub-resource read)
+
+```typescript
+async recommendations(
+  checkoutId: string,
+  query?: paths["/v1/checkouts/{checkoutId}/recommendations"]["get"]["parameters"]["query"],
+  options?: RequestOptions,
+) {
+  return this._unwrap(
+    this._client.GET("/v1/checkouts/{checkoutId}/recommendations", {
+      params: { path: { checkoutId }, query },
+      headers: this._auth(options),
+      signal: options?.signal,
+    }),
+  );
+}
+```
+
 ### POST with body (write operation)
 
 ```typescript
@@ -114,6 +158,25 @@ async create(
     }),
   );
   return new CheckoutSession(result, this);
+}
+```
+
+### PUT with path param (sub-resource set)
+
+```typescript
+async set(
+  checkoutId: string,
+  body: paths["/v1/checkouts/{checkoutId}/billing"]["put"]["requestBody"]["content"]["application/json"],
+  options?: RequestOptions,
+) {
+  return this._unwrap(
+    this._client.PUT("/v1/checkouts/{checkoutId}/billing", {
+      params: { path: { checkoutId } },
+      body,
+      headers: this._auth(options),
+      signal: options?.signal,
+    }),
+  );
 }
 ```
 
@@ -162,8 +225,19 @@ async cancel(
 `Checkouts.create()` and `Checkouts.get()` return a `CheckoutSession` instead of the raw response. The `CheckoutSession` has:
 - `.data` — the checkout session details (same shape as raw API response `.data`)
 - `.id` — shorthand for `.data.id`
-- `.items` — `CheckoutSessionItems` with bound `.add()`, `.update()`, `.remove()`
-- `.setCustomer()`, `.setDelivery()`, `.update()`, `.complete()`, `.cancel()`, `.refresh()`
+- `.items` — `CheckoutSessionItems` with bound item operations:
+  - `.add()` — add a single item
+  - `.addBatch()` — add multiple items
+  - `.set()` — replace all items
+  - `.update()` — update a single item's quantity/metadata
+  - `.remove()` — remove a single item
+  - `.removeBatch()` — remove multiple items
+- `.setCustomer()` — set customer details
+- `.setBilling()` — set billing address and company details
+- `.setFulfilment()` — set fulfilment method (shipping, collection, digital, click & collect)
+- `.update()`, `.complete()`, `.cancel()`, `.refresh()`
+- `.recommendations()` — get recommended items for the basket
+- `.collectionSlots()` — browse available collection time slots
 
 Each mutating method returns a new `CheckoutSession` with the updated server response.
 
@@ -187,7 +261,10 @@ export class ParentResource extends Resource {
 }
 ```
 
-Examples: `client.checkouts.items.add()`, `client.checkouts.items.remove()`
+Current sub-resources:
+- `client.checkouts.items` — `CheckoutItems` (add, addBatch, set, update, remove, removeBatch)
+- `client.checkouts.billing` — `CheckoutBilling` (set)
+- `client.checkouts.fulfilment` — `CheckoutFulfilment` (set)
 
 ## Verification
 

@@ -55,3 +55,16 @@ interface MerchantExtraction {
     };
   } | HyperfoldCheckout.ValidationError | HyperfoldCheckout.InternalError;
 }
+
+@route("/v1/merchants/{merchantId}/capabilities")
+interface MerchantCheckoutCapabilities {
+  @doc("Discover supported currencies, countries, payment methods, and delivery options for a merchant")
+  @get get(
+    @path merchantId: string,
+  ): {
+    @statusCode statusCode: 200;
+    @body body: {
+      data: MerchantCapabilities;
+    };
+  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.InternalError;
+}

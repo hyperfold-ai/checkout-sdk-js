@@ -6,10 +6,15 @@ import { CheckoutSession } from "../session.js";
 type ListPath = paths["/v1/checkouts"];
 type ItemPath = paths["/v1/checkouts/{checkoutId}"];
 type ItemsPath = paths["/v1/checkouts/{checkoutId}/items"];
+type ItemsBatchPath = paths["/v1/checkouts/{checkoutId}/items/batch"];
+type ItemsRemovePath = paths["/v1/checkouts/{checkoutId}/items/remove"];
 type ItemItemPath = paths["/v1/checkouts/{checkoutId}/items/{itemId}"];
 type CustomerPath = paths["/v1/checkouts/{checkoutId}/customer"];
-type DeliveryPath = paths["/v1/checkouts/{checkoutId}/delivery"];
+type BillingPath = paths["/v1/checkouts/{checkoutId}/billing"];
+type FulfilmentPath = paths["/v1/checkouts/{checkoutId}/fulfilment"];
 type CompletePath = paths["/v1/checkouts/{checkoutId}/complete"];
+type RecommendationsPath = paths["/v1/checkouts/{checkoutId}/recommendations"];
+type CollectionSlotsPath = paths["/v1/checkouts/{checkoutId}/collection-slots"];
 
 export class CheckoutItems extends Resource {
   async add(
@@ -19,6 +24,51 @@ export class CheckoutItems extends Resource {
   ) {
     return this._unwrap(
       this._client.POST("/v1/checkouts/{checkoutId}/items", {
+        params: { path: { checkoutId } },
+        body,
+        headers: this._auth(options),
+        signal: options?.signal,
+      }),
+    );
+  }
+
+  async addBatch(
+    checkoutId: string,
+    body: ItemsBatchPath["post"]["requestBody"]["content"]["application/json"],
+    options?: RequestOptions,
+  ) {
+    return this._unwrap(
+      this._client.POST("/v1/checkouts/{checkoutId}/items/batch", {
+        params: { path: { checkoutId } },
+        body,
+        headers: this._auth(options),
+        signal: options?.signal,
+      }),
+    );
+  }
+
+  async set(
+    checkoutId: string,
+    body: ItemsPath["put"]["requestBody"]["content"]["application/json"],
+    options?: RequestOptions,
+  ) {
+    return this._unwrap(
+      this._client.PUT("/v1/checkouts/{checkoutId}/items", {
+        params: { path: { checkoutId } },
+        body,
+        headers: this._auth(options),
+        signal: options?.signal,
+      }),
+    );
+  }
+
+  async removeBatch(
+    checkoutId: string,
+    body: ItemsRemovePath["post"]["requestBody"]["content"]["application/json"],
+    options?: RequestOptions,
+  ) {
+    return this._unwrap(
+      this._client.POST("/v1/checkouts/{checkoutId}/items/remove", {
         params: { path: { checkoutId } },
         body,
         headers: this._auth(options),
@@ -58,12 +108,50 @@ export class CheckoutItems extends Resource {
   }
 }
 
+export class CheckoutBilling extends Resource {
+  async set(
+    checkoutId: string,
+    body: BillingPath["put"]["requestBody"]["content"]["application/json"],
+    options?: RequestOptions,
+  ) {
+    return this._unwrap(
+      this._client.PUT("/v1/checkouts/{checkoutId}/billing", {
+        params: { path: { checkoutId } },
+        body,
+        headers: this._auth(options),
+        signal: options?.signal,
+      }),
+    );
+  }
+}
+
+export class CheckoutFulfilment extends Resource {
+  async set(
+    checkoutId: string,
+    body: FulfilmentPath["put"]["requestBody"]["content"]["application/json"],
+    options?: RequestOptions,
+  ) {
+    return this._unwrap(
+      this._client.PUT("/v1/checkouts/{checkoutId}/fulfilment", {
+        params: { path: { checkoutId } },
+        body,
+        headers: this._auth(options),
+        signal: options?.signal,
+      }),
+    );
+  }
+}
+
 export class Checkouts extends Resource {
   readonly items: CheckoutItems;
+  readonly billing: CheckoutBilling;
+  readonly fulfilment: CheckoutFulfilment;
 
   constructor(client: ApiClient, defaults: HyperfoldCheckoutOptions) {
     super(client, defaults);
     this.items = new CheckoutItems(client, defaults);
+    this.billing = new CheckoutBilling(client, defaults);
+    this.fulfilment = new CheckoutFulfilment(client, defaults);
   }
 
   async list(
@@ -147,21 +235,6 @@ export class Checkouts extends Resource {
     );
   }
 
-  async setDelivery(
-    checkoutId: string,
-    body: DeliveryPath["put"]["requestBody"]["content"]["application/json"],
-    options?: RequestOptions,
-  ) {
-    return this._unwrap(
-      this._client.PUT("/v1/checkouts/{checkoutId}/delivery", {
-        params: { path: { checkoutId } },
-        body,
-        headers: this._auth(options),
-        signal: options?.signal,
-      }),
-    );
-  }
-
   async complete(
     checkoutId: string,
     body: CompletePath["post"]["requestBody"]["content"]["application/json"],
@@ -171,6 +244,34 @@ export class Checkouts extends Resource {
       this._client.POST("/v1/checkouts/{checkoutId}/complete", {
         params: { path: { checkoutId } },
         body,
+        headers: this._auth(options),
+        signal: options?.signal,
+      }),
+    );
+  }
+
+  async recommendations(
+    checkoutId: string,
+    query?: RecommendationsPath["get"]["parameters"]["query"],
+    options?: RequestOptions,
+  ) {
+    return this._unwrap(
+      this._client.GET("/v1/checkouts/{checkoutId}/recommendations", {
+        params: { path: { checkoutId }, query },
+        headers: this._auth(options),
+        signal: options?.signal,
+      }),
+    );
+  }
+
+  async collectionSlots(
+    checkoutId: string,
+    query?: CollectionSlotsPath["get"]["parameters"]["query"],
+    options?: RequestOptions,
+  ) {
+    return this._unwrap(
+      this._client.GET("/v1/checkouts/{checkoutId}/collection-slots", {
+        params: { path: { checkoutId }, query },
         headers: this._auth(options),
         signal: options?.signal,
       }),
