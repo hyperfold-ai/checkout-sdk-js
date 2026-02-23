@@ -1,6 +1,6 @@
 # Update Idiomatic SDK
 
-Regenerate the idiomatic TypeScript SDK wrapper at `sdk/typescript/src/` to match the current OpenAPI schema.
+Regenerate the idiomatic TypeScript SDK wrapper at `sdk/src/` to match the current OpenAPI schema.
 
 ## Context
 
@@ -191,13 +191,13 @@ Examples: `client.checkouts.items.add()`, `client.checkouts.items.remove()`
 
 ## Verification
 
-After updating, run `npx tsc --noEmit` in `sdk/typescript/` to verify the types compile. All paths in the resource methods must exactly match paths in the schema.
+After updating, run `npx tsc --noEmit` in `sdk/` to verify the types compile. All paths in the resource methods must exactly match paths in the schema.
 
 ## Instructions
 
-1. Read `sdk/typescript/src/schema.d.ts` to identify all paths and their methods
-2. Read each existing `sdk/typescript/src/resources/*.ts` file
+1. Read `sdk/src/schema.d.ts` to identify all paths and their methods
+2. Read each existing `sdk/src/resources/*.ts` file
 3. Compare against the schema — add new methods for new paths, remove methods for deleted paths, fix signatures for changed paths
-4. Update `sdk/typescript/src/checkout.ts` if new resource classes were added
-5. Update `sdk/typescript/src/index.ts` if exports changed
-6. Run `npx tsc --noEmit` in `sdk/typescript/` to verify
+4. Update `sdk/src/checkout.ts` if new resource classes were added
+5. Update `sdk/src/index.ts` if exports changed
+6. Run `npx tsc --noEmit` in `sdk/` to verify

@@ -8,11 +8,11 @@ importers:
 
   .: {}
 
-  examples/typescript:
+  examples:
     dependencies:
       '@hyperfold-ai/checkout-sdk':
         specifier: workspace:*
-        version: link:../../sdk/typescript
+        version: link:../sdk
     devDependencies:
       tsx:
         specifier: ^4.0.0
@@ -21,7 +21,7 @@ importers:
         specifier: ^5.7.0
         version: 5.9.3
 
-  sdk/typescript:
+  sdk:
     dependencies:
       openapi-fetch:
         specifier: ^0.13.0

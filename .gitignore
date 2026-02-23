@@ -9,7 +9,7 @@ dist/
 .tsp-output/
 
 # Generated types (regenerated from spec)
-sdk/typescript/src/schema.d.ts
+sdk/src/schema.d.ts
 
 # IDE
 .idea/

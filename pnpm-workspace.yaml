@@ -1,4 +1,4 @@
 packages:
   - "typespec"
-  - "sdk/typescript"
-  - "examples/typescript"
+  - "sdk"
+  - "examples"
