@@ -1,0 +1,17 @@
+{
+  "name": "@hyperfold-ai/checkout-typespec",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@typespec/compiler": "^1.9.0",
+    "@typespec/http": "^1.9.0",
+    "@typespec/rest": "^0.79.0",
+    "@typespec/openapi": "^1.9.0",
+    "@typespec/openapi3": "^1.9.0"
+  },
+  "scripts": {
+    "build": "tsp compile .",
+    "watch": "tsp compile . --watch",
+    "format": "tsp format **/*.tsp"
+  }
+}

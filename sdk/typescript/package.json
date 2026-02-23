@@ -1,0 +1,31 @@
+{
+  "name": "@hyperfold-ai/checkout-sdk",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "generate": "openapi-typescript ../../spec/openapi.yaml -o src/schema.d.ts",
+    "build": "pnpm generate && tsc && cp src/schema.d.ts dist/schema.d.ts",
+    "clean": "rm -rf dist src/schema.d.ts"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.13.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.6.0",
+    "typescript": "^5.7.0"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.0"
+  }
+}
