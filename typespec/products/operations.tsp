@@ -36,3 +36,28 @@ interface Products {
     };
   } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.InternalError;
 }
+
+@route("/v1/products/extract")
+interface ProductExtraction {
+  @doc("Extract products from a natural-language prompt using an agentic flow")
+  @post extract(
+    @body body: {
+      @doc("Natural-language prompt describing desired products")
+      prompt: string;
+
+      @doc("Maximum token budget for the agentic extraction (default: 65536)")
+      maxTokens?: int32;
+
+      merchantIds?: string;
+      category?: string;
+      minPrice?: string;
+      maxPrice?: string;
+    },
+  ): {
+    @statusCode statusCode: 200;
+    @body body: {
+      data: ProductSummary[];
+      pagination?: HyperfoldCheckout.PaginationInfo;
+    };
+  } | HyperfoldCheckout.ValidationError | HyperfoldCheckout.InternalError;
+}

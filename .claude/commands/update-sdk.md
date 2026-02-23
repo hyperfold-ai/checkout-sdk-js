@@ -18,25 +18,30 @@ const client = new HyperfoldCheckout({
   apiKey: "hf_checkout_live_xxxx",
 });
 
-// Search merchants
+// Search merchants (filter-based GET)
 const merchants = await client.merchants.search({ query: "grocery shop" });
 
-// Search products across marketplace
-const products = await client.products.search({
-  query: "organic coffee",
-  maxPrice: "20.00",
+// Agentic prompt extraction (POST)
+const extracted = await client.products.extract({
+  prompt: "I need organic bread, eggs, and butter for a family brunch",
+  maxTokens: 65536,
 });
 
-// Create and complete a checkout
+// Create checkout — returns a fluent CheckoutSession
 const session = await client.checkouts.create({
   merchantId: "merchant_123",
   currency: "GBP",
   items: [{ productId: "prod_001", name: "Coffee", quantity: 1, unitPrice: "12.99" }],
 });
-await client.checkouts.setCustomer(session.data.id, { email: "alice@example.com" });
-await client.checkouts.complete(session.data.id, {
-  agenticPaymentToken: "apt_live_xxxx",
-});
+
+// Fluent API — each call returns a new CheckoutSession
+const updated = await session.items.add({ name: "Eggs", quantity: 1, unitPrice: "3.99" });
+await updated.setCustomer({ email: "alice@example.com" });
+await updated.complete({ agenticPaymentToken: "apt_live_xxxx" });
+
+// Explicit-ID API still works
+await client.checkouts.setCustomer(session.id, { email: "alice@example.com" });
+await client.checkouts.complete(session.id, { agenticPaymentToken: "apt_live_xxxx" });
 
 // Per-request API key override
 const data = await client.products.search({ query: "shoes" }, {
@@ -56,6 +61,7 @@ await shared.withApiKey(userApiKey).products.search({ query: "shoes" });
 - `src/error.ts` — `HyperfoldCheckoutError` class
 - `src/resource.ts` — `Resource` base class with `_auth()`, `_unwrap()` helpers
 - `src/client.ts` — Low-level `createCheckoutClient()` for raw openapi-fetch access
+- `src/session.ts` — `CheckoutSession` and `CheckoutSessionItems` fluent wrappers
 
 ### Files to update
 
@@ -99,28 +105,27 @@ async search(
 async create(
   body: paths["/v1/checkouts"]["post"]["requestBody"]["content"]["application/json"],
   options?: RequestOptions,
-) {
-  return this._unwrap(
+): Promise<CheckoutSession> {
+  const result = await this._unwrap(
     this._client.POST("/v1/checkouts", {
       body,
       headers: this._auth(options),
       signal: options?.signal,
     }),
   );
+  return new CheckoutSession(result, this);
 }
 ```
 
-### POST without body (action operation)
+### Agentic extract (POST with prompt body)
 
 ```typescript
-async complete(
-  checkoutId: string,
-  body: paths["/v1/checkouts/{checkoutId}/complete"]["post"]["requestBody"]["content"]["application/json"],
+async extract(
+  body: paths["/v1/products/extract"]["post"]["requestBody"]["content"]["application/json"],
   options?: RequestOptions,
 ) {
   return this._unwrap(
-    this._client.POST("/v1/checkouts/{checkoutId}/complete", {
-      params: { path: { checkoutId } },
+    this._client.POST("/v1/products/extract", {
       body,
       headers: this._auth(options),
       signal: options?.signal,
@@ -151,6 +156,20 @@ async cancel(
 - Body types: `paths[PATH][METHOD]["requestBody"]["content"]["application/json"]`
 - Query types: `paths[PATH][METHOD]["parameters"]["query"]`
 - Return types are inferred automatically from the `_unwrap()` call
+
+## CheckoutSession (fluent wrapper)
+
+`Checkouts.create()` and `Checkouts.get()` return a `CheckoutSession` instead of the raw response. The `CheckoutSession` has:
+- `.data` — the checkout session details (same shape as raw API response `.data`)
+- `.id` — shorthand for `.data.id`
+- `.items` — `CheckoutSessionItems` with bound `.add()`, `.update()`, `.remove()`
+- `.setCustomer()`, `.setDelivery()`, `.update()`, `.complete()`, `.cancel()`, `.refresh()`
+
+Each mutating method returns a new `CheckoutSession` with the updated server response.
+
+The explicit-ID API (`client.checkouts.setCustomer(checkoutId, ...)`) still works alongside the fluent API.
+
+**Do NOT modify `src/session.ts`** — it delegates to `Checkouts` methods and stays stable.
 
 ## Sub-resources
 

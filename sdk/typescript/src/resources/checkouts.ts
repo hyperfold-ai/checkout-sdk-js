@@ -1,6 +1,7 @@
 import type { paths } from "../schema.js";
 import type { HyperfoldCheckoutOptions, RequestOptions } from "../types.js";
 import { type ApiClient, Resource } from "../resource.js";
+import { CheckoutSession } from "../session.js";
 
 type ListPath = paths["/v1/checkouts"];
 type ItemPath = paths["/v1/checkouts/{checkoutId}"];
@@ -81,24 +82,29 @@ export class Checkouts extends Resource {
   async create(
     body: ListPath["post"]["requestBody"]["content"]["application/json"],
     options?: RequestOptions,
-  ) {
-    return this._unwrap(
+  ): Promise<CheckoutSession> {
+    const result = await this._unwrap(
       this._client.POST("/v1/checkouts", {
         body,
         headers: this._auth(options),
         signal: options?.signal,
       }),
     );
+    return new CheckoutSession(result, this);
   }
 
-  async get(checkoutId: string, options?: RequestOptions) {
-    return this._unwrap(
+  async get(
+    checkoutId: string,
+    options?: RequestOptions,
+  ): Promise<CheckoutSession> {
+    const result = await this._unwrap(
       this._client.GET("/v1/checkouts/{checkoutId}", {
         params: { path: { checkoutId } },
         headers: this._auth(options),
         signal: options?.signal,
       }),
     );
+    return new CheckoutSession(result, this);
   }
 
   async update(

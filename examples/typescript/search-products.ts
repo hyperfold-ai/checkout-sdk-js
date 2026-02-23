@@ -1,7 +1,7 @@
 /**
  * Search Products
  *
- * Browse products across the marketplace or from specific merchants.
+ * Demonstrates filter-based search (GET) and agentic prompt extraction (POST).
  *
  * Run:
  *   tsx search-products.ts
@@ -12,7 +12,10 @@ import { createClient } from "./config.js";
 async function main() {
   const client = createClient();
 
-  // Search across the entire marketplace
+  // ── Filter-based search (GET /v1/products) ──────────────
+
+  console.log("=== Filter-based Search ===\n");
+
   console.log('Marketplace search: "organic coffee beans"');
   const marketplaceResults = await client.products.search({
     query: "organic coffee beans",
@@ -25,7 +28,6 @@ async function main() {
     );
   }
 
-  // Search from a specific merchant with price filter
   console.log('\nFiltered search: "bread" under 10.00');
   const filteredResults = await client.products.search({
     query: "bread",
@@ -38,9 +40,29 @@ async function main() {
     console.log(`  ${product.name} — ${product.price} ${product.currency}`);
   }
 
-  // Get product details
-  if (marketplaceResults.data && marketplaceResults.data.length > 0) {
-    const productId = marketplaceResults.data[0].id;
+  // ── Agentic prompt extraction (POST /v1/products/extract) ──
+
+  console.log("\n=== Agentic Prompt Extraction ===\n");
+
+  console.log("Extracting products from natural-language prompt...");
+  const extracted = await client.products.extract({
+    prompt:
+      "I need organic sourdough bread, free-range eggs, unsalted butter, " +
+      "and fresh strawberries for a family brunch this weekend. " +
+      "Preferably under £10 each, from local bakeries or farm shops.",
+    maxTokens: 65536,
+    category: "Grocery",
+  });
+  console.log(`Extracted ${extracted.data?.length ?? 0} products`);
+  for (const product of extracted.data ?? []) {
+    console.log(
+      `  ${product.name} — ${product.price} ${product.currency} (merchant: ${product.merchantId})`,
+    );
+  }
+
+  // Get full details for extracted products
+  if (extracted.data && extracted.data.length > 0) {
+    const productId = extracted.data[0].id;
     console.log(`\nProduct details for: ${productId}`);
     const details = await client.products.get(productId);
     console.log(`  Name: ${details.data.name}`);

@@ -16,7 +16,7 @@ export default class HyperfoldCheckout {
 
   constructor(options: HyperfoldCheckoutOptions = {}) {
     this._defaults = {
-      baseUrl: "https://checkout-api.hyperfold.ai",
+      baseUrl: "https://checkout.api.hyperfold.io",
       ...options,
     };
 

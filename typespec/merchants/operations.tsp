@@ -33,3 +33,25 @@ interface Merchants {
     };
   } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.InternalError;
 }
+
+@route("/v1/merchants/extract")
+interface MerchantExtraction {
+  @doc("Extract merchants from a natural-language prompt using an agentic flow")
+  @post extract(
+    @body body: {
+      @doc("Natural-language prompt describing desired merchants")
+      prompt: string;
+
+      @doc("Maximum token budget for the agentic extraction (default: 65536)")
+      maxTokens?: int32;
+
+      category?: string;
+    },
+  ): {
+    @statusCode statusCode: 200;
+    @body body: {
+      data: MerchantSummary[];
+      pagination?: HyperfoldCheckout.PaginationInfo;
+    };
+  } | HyperfoldCheckout.ValidationError | HyperfoldCheckout.InternalError;
+}

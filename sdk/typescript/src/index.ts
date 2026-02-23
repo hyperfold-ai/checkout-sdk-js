@@ -1,4 +1,5 @@
 export { default, default as HyperfoldCheckout } from "./checkout.js";
+export { CheckoutSession } from "./session.js";
 export { createCheckoutClient } from "./client.js";
 export type { HyperfoldCheckoutOptions, RequestOptions } from "./types.js";
 export type { CheckoutClientOptions } from "./client.js";

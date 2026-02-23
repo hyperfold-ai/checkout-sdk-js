@@ -1,7 +1,7 @@
 /**
  * Search Merchants
  *
- * Discover merchants by natural-language query or category.
+ * Demonstrates filter-based search and agentic prompt extraction for merchants.
  *
  * Run:
  *   tsx search-merchants.ts
@@ -12,7 +12,10 @@ import { createClient } from "./config.js";
 async function main() {
   const client = createClient();
 
-  // Search by natural-language query
+  // ── Filter-based search ─────────────────────────────────
+
+  console.log("=== Filter-based Search ===\n");
+
   console.log('Searching for merchants: "grocery shop"');
   const groceryResults = await client.merchants.search({
     query: "grocery shop",
@@ -25,7 +28,6 @@ async function main() {
     );
   }
 
-  // Search by category
   console.log('\nSearching by category: "Beauty & Wellness"');
   const beautyResults = await client.merchants.search({
     category: "Beauty & Wellness",
@@ -36,9 +38,27 @@ async function main() {
     console.log(`  ${merchant.name} — ${merchant.description ?? ""}`);
   }
 
+  // ── Agentic prompt extraction ───────────────────────────
+
+  console.log("\n=== Agentic Prompt Extraction ===\n");
+
+  console.log("Extracting merchants from natural-language prompt...");
+  const extracted = await client.merchants.extract({
+    prompt:
+      "I'm planning a dinner party and need a good butcher shop, " +
+      "a wine merchant, and a florist, all ideally in central London.",
+    maxTokens: 65536,
+  });
+  console.log(`Extracted ${extracted.data?.length ?? 0} merchants`);
+  for (const merchant of extracted.data ?? []) {
+    console.log(
+      `  ${merchant.name} — ${merchant.category} (rating: ${merchant.rating ?? "N/A"})`,
+    );
+  }
+
   // Get merchant details
-  if (groceryResults.data && groceryResults.data.length > 0) {
-    const merchantId = groceryResults.data[0].id;
+  if (extracted.data && extracted.data.length > 0) {
+    const merchantId = extracted.data[0].id;
     console.log(`\nFetching details for merchant: ${merchantId}`);
     const details = await client.merchants.get(merchantId);
     console.log(`  Name: ${details.data.name}`);

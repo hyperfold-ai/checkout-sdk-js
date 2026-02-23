@@ -34,3 +34,26 @@ interface Services {
     };
   } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.InternalError;
 }
+
+@route("/v1/services/extract")
+interface ServiceExtraction {
+  @doc("Extract services from a natural-language prompt using an agentic flow")
+  @post extract(
+    @body body: {
+      @doc("Natural-language prompt describing desired services")
+      prompt: string;
+
+      @doc("Maximum token budget for the agentic extraction (default: 65536)")
+      maxTokens?: int32;
+
+      merchantIds?: string;
+      category?: string;
+    },
+  ): {
+    @statusCode statusCode: 200;
+    @body body: {
+      data: ServiceSummary[];
+      pagination?: HyperfoldCheckout.PaginationInfo;
+    };
+  } | HyperfoldCheckout.ValidationError | HyperfoldCheckout.InternalError;
+}

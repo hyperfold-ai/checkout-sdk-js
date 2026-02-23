@@ -4,6 +4,7 @@ import { Resource } from "../resource.js";
 
 type SearchPath = paths["/v1/products"];
 type ItemPath = paths["/v1/products/{productId}"];
+type ExtractPath = paths["/v1/products/extract"];
 
 export class Products extends Resource {
   async search(
@@ -23,6 +24,32 @@ export class Products extends Resource {
     return this._unwrap(
       this._client.GET("/v1/products/{productId}", {
         params: { path: { productId } },
+        headers: this._auth(options),
+        signal: options?.signal,
+      }),
+    );
+  }
+
+  /**
+   * Extract products from a natural-language prompt using an agentic flow.
+   *
+   * The prompt can be a fully-fledged description of desired products.
+   * The server runs an agentic extraction pipeline within the given token budget.
+   *
+   * ```ts
+   * const result = await client.products.extract({
+   *   prompt: "I need organic sourdough bread and free-range eggs for a family brunch",
+   *   maxTokens: 65536,
+   * });
+   * ```
+   */
+  async extract(
+    body: ExtractPath["post"]["requestBody"]["content"]["application/json"],
+    options?: RequestOptions,
+  ) {
+    return this._unwrap(
+      this._client.POST("/v1/products/extract", {
+        body,
         headers: this._auth(options),
         signal: options?.signal,
       }),

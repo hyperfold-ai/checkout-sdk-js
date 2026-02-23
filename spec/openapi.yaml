@@ -596,6 +596,57 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InternalError'
+  /v1/merchants/extract:
+    post:
+      operationId: MerchantExtraction_extract
+      description: Extract merchants from a natural-language prompt using an agentic flow
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Merchant.MerchantSummary'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationInfo'
+                required:
+                  - data
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prompt:
+                  type: string
+                  description: Natural-language prompt describing desired merchants
+                maxTokens:
+                  type: integer
+                  format: int32
+                  description: 'Maximum token budget for the agentic extraction (default: 65536)'
+                category:
+                  type: string
+              required:
+                - prompt
   /v1/merchants/{merchantId}:
     get:
       operationId: Merchants_get
@@ -699,6 +750,63 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InternalError'
+  /v1/products/extract:
+    post:
+      operationId: ProductExtraction_extract
+      description: Extract products from a natural-language prompt using an agentic flow
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product.ProductSummary'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationInfo'
+                required:
+                  - data
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prompt:
+                  type: string
+                  description: Natural-language prompt describing desired products
+                maxTokens:
+                  type: integer
+                  format: int32
+                  description: 'Maximum token budget for the agentic extraction (default: 65536)'
+                merchantIds:
+                  type: string
+                category:
+                  type: string
+                minPrice:
+                  type: string
+                maxPrice:
+                  type: string
+              required:
+                - prompt
   /v1/products/{productId}:
     get:
       operationId: Products_get
@@ -790,6 +898,59 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InternalError'
+  /v1/services/extract:
+    post:
+      operationId: ServiceExtraction_extract
+      description: Extract services from a natural-language prompt using an agentic flow
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Service.ServiceSummary'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationInfo'
+                required:
+                  - data
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prompt:
+                  type: string
+                  description: Natural-language prompt describing desired services
+                maxTokens:
+                  type: integer
+                  format: int32
+                  description: 'Maximum token budget for the agentic extraction (default: 65536)'
+                merchantIds:
+                  type: string
+                category:
+                  type: string
+              required:
+                - prompt
   /v1/services/{serviceId}:
     get:
       operationId: Services_get
@@ -1387,6 +1548,6 @@ components:
       type: http
       scheme: Bearer
 servers:
-  - url: https://checkout-api.hyperfold.ai
+  - url: https://checkout.api.hyperfold.io
     description: Production
     variables: {}

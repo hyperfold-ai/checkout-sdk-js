@@ -19,5 +19,5 @@ using TypeSpec.OpenAPI;
   version: "2025-01-01",
 })
 @useAuth(BearerAuth)
-@server("https://checkout-api.hyperfold.ai", "Production")
+@server("https://checkout.api.hyperfold.io", "Production")
 namespace HyperfoldCheckout;

@@ -1,7 +1,7 @@
 /**
  * Search Services
  *
- * Browse services across the marketplace or from specific merchants.
+ * Demonstrates filter-based search and agentic prompt extraction for services.
  *
  * Run:
  *   tsx search-services.ts
@@ -12,7 +12,10 @@ import { createClient } from "./config.js";
 async function main() {
   const client = createClient();
 
-  // Search for services
+  // ── Filter-based search ─────────────────────────────────
+
+  console.log("=== Filter-based Search ===\n");
+
   console.log('Searching for services: "wedding hairstylist"');
   const results = await client.services.search({
     query: "wedding hairstylist",
@@ -28,9 +31,29 @@ async function main() {
     }
   }
 
+  // ── Agentic prompt extraction ───────────────────────────
+
+  console.log("\n=== Agentic Prompt Extraction ===\n");
+
+  console.log("Extracting services from natural-language prompt...");
+  const extracted = await client.services.extract({
+    prompt:
+      "I need a wedding hairstylist and makeup artist for a bride and " +
+      "4 bridesmaids on June 15th. Also looking for a photographer " +
+      "who specialises in outdoor ceremonies.",
+    maxTokens: 65536,
+    category: "Wedding",
+  });
+  console.log(`Extracted ${extracted.data?.length ?? 0} services`);
+  for (const service of extracted.data ?? []) {
+    console.log(
+      `  ${service.name} — ${service.price} ${service.currency} (${service.available ? "Available" : "Unavailable"})`,
+    );
+  }
+
   // Get service details with time slots
-  if (results.data && results.data.length > 0) {
-    const serviceId = results.data[0].id;
+  if (extracted.data && extracted.data.length > 0) {
+    const serviceId = extracted.data[0].id;
     console.log(`\nService details for: ${serviceId}`);
     const details = await client.services.get(serviceId);
     console.log(`  Name: ${details.data.name}`);
