@@ -1,4 +1,4 @@
-export { default, default as HyperfoldCheckout, Checkout } from "./checkout.js";
+export { default, default as Hyperfold, Checkout } from "./checkout.js";
 export { CheckoutSession } from "./session.js";
 export { Sessions } from "./resources/sessions.js";
 export { createCheckoutClient } from "./client.js";

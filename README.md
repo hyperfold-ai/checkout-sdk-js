@@ -1,6 +1,6 @@
 # Checkout SDK
 
-TypeScript SDK for the Hyperfold Checkout API. Provides an idiomatic, fully-typed client for managing checkout sessions, product discovery, and agentic payment flows.
+TypeScript SDK for the Hyperfold Checkout API. Provides an idiomatic, prompt-first client for managing checkout sessions, product discovery, and agentic payment flows across any industry vertical.
 
 ## Quick start
 
@@ -9,25 +9,39 @@ npm install @hyperfold-ai/checkout-sdk
 ```
 
 ```typescript
-import HyperfoldCheckout from "@hyperfold-ai/checkout-sdk";
+import Hyperfold from "@hyperfold-ai/checkout-sdk";
 
-const client = new HyperfoldCheckout({ apiKey: "hf_checkout_live_xxxx" });
+const hf = new Hyperfold({ apiKey: "hf_live_..." });
 
-// Create a checkout session (only merchantId is required)
-const session = await client.checkouts.create({
-  merchantId: "merchant_123",
+// Create a checkout session from natural language
+const session = await hf.checkout.sessions.create({
+  user_id: "usr_abc123",
+  input: {
+    type: "text",
+    prompt: "Order my usual weekly groceries for Saturday",
+  },
+  context: true,
+  options: {
+    multi_merchant: true,
+    price_optimise: true,
+    delivery_window: "saturday_am",
+  },
 });
 
-// Add items
-const updated = await session.items.add({
-  name: "Organic Sourdough Bread",
-  quantity: 2,
-  unitPrice: "4.50",
+// Add items from a photo
+await session.items.add({
+  input: {
+    type: "photo",
+    image_url: "https://example.com/shopping-list.jpg",
+    hint: "Items from the top shelf",
+  },
 });
 
-// Set customer and complete
-await updated.setCustomer({ email: "alice@example.com" });
-await updated.complete({ agenticPaymentToken: "apt_live_xxxx" });
+// Choose fulfilment and place order
+const methods = await session.fulfilment.methods();
+const slots = await session.fulfilment.slots({ type: "delivery", date: "2025-06-14" });
+await session.fulfilment.set({ type: "delivery", slot_id: slots.data[0].id, shipping: { ... } });
+await session.place({ wallet_id: "wal_7kx9m2", split_by_merchant: true });
 ```
 
 ## Installation
@@ -55,82 +69,136 @@ yarn add @hyperfold-ai/checkout-sdk
 
 ## Usage
 
-### Search products
+### Prompt-first checkout
+
+All checkout interactions accept multimodal input — text, voice, image, or photo:
+
+```typescript
+import Hyperfold from "@hyperfold-ai/checkout-sdk";
+
+const hf = new Hyperfold({ apiKey: "hf_live_..." });
+
+// Text prompt
+const session = await hf.checkout.sessions.create({
+  input: { type: "text", prompt: "Book a return to Barcelona next Friday, window seat" },
+  context: true,
+});
+
+// Voice command (gaming, in-car, smart home)
+const session = await hf.checkout.sessions.create({
+  input: { type: "voice", prompt: "Buy the legendary sword pack" },
+  context: true,
+});
+
+// Photo (snap a menu, prescription, outfit, damaged car part)
+const session = await hf.checkout.sessions.create({
+  input: {
+    type: "photo",
+    image_url: "https://example.com/restaurant-menu.jpg",
+    hint: "The truffle tagliatelle and the burrata starter",
+  },
+  context: true,
+});
+```
+
+### Search & discover products
 
 ```typescript
 // Filter-based search
-const results = await client.products.search({
+const results = await hf.checkout.products.search({
   query: "organic coffee",
   category: "Grocery",
-  maxPrice: "15.00",
+  max_price: "1500",
 });
 
 // Agentic extraction from natural language
-const extracted = await client.products.extract({
+const extracted = await hf.checkout.products.extract({
   prompt: "I need sourdough bread, free-range eggs, and butter for a family brunch",
-  maxTokens: 65536,
+  max_tokens: 65536,
 });
 ```
 
 ### Merchant capabilities
 
 ```typescript
-const caps = await client.merchants.capabilities("merchant_123");
+const caps = await hf.checkout.merchants.capabilities("merchant_123");
 
-console.log(caps.data.currencies);      // ["GBP", "EUR", "USD"]
-console.log(caps.data.paymentMethods);   // ["card", "apple_pay", "google_pay"]
-console.log(caps.data.deliveryMethods);  // ["SHIPPING", "COLLECTION", "DIGITAL"]
+console.log(caps.data.currencies);       // ["GBP", "EUR", "USD"]
+console.log(caps.data.payment_methods);   // ["card", "apple_pay", "google_pay"]
+console.log(caps.data.delivery_methods);  // ["delivery", "collection", "digital"]
 ```
 
 ### Checkout session (fluent API)
 
 ```typescript
-const session = await client.checkouts.create({ merchantId: "merchant_123" });
+const session = await hf.checkout.sessions.create({
+  input: { type: "text", prompt: "Two club sandwiches and a sparkling water" },
+  context: true,
+});
 
-// Batch add items
-const withItems = await session.items.addBatch({
+// Add more items
+const withExtras = await session.items.add({
+  input: { type: "text", prompt: "Add a chocolate brownie" },
+});
+
+// Or add directly
+const withDirect = await withExtras.items.add({
   items: [
-    { name: "Coffee Beans", quantity: 1, unitPrice: "12.99" },
-    { name: "Oat Milk", quantity: 2, unitPrice: "1.80" },
+    { name: "Flat White", quantity: 2, unit_price: { amount: 350, currency: "GBP" } },
   ],
 });
 
-// Set customer, billing, and fulfilment
-await withItems.setCustomer({ email: "alice@example.com", firstName: "Alice" });
-await withItems.setBilling({
-  address: { line1: "42 High St", city: "London", postalCode: "SW1A 1AA", country: "GB" },
+// Set customer and billing
+await withDirect.setCustomer({ email: "alice@example.com", first_name: "Alice" });
+await withDirect.setBilling({
+  address: { line1: "42 High St", city: "London", postal_code: "SW1A 1AA", country: "GB" },
 });
-await withItems.setFulfilment({
-  method: "SHIPPING",
+
+// Fulfilment — discover methods, browse slots, set
+const methods = await withDirect.fulfilment.methods();
+const slots = await withDirect.fulfilment.slots({ type: "delivery" });
+await withDirect.fulfilment.set({
+  type: "delivery",
+  slot_id: slots.data[0].id,
   shipping: {
-    address: { line1: "42 High St", city: "London", postalCode: "SW1A 1AA", country: "GB" },
+    address: { line1: "42 High St", city: "London", postal_code: "SW1A 1AA", country: "GB" },
   },
 });
 
-// Get recommendations before completing
-const recs = await withItems.recommendations({ limit: 3 });
+// Get recommendations before placing
+const recs = await withDirect.recommendations({ limit: 3 });
 
-// Complete with payment
-await withItems.complete({ agenticPaymentToken: "apt_live_xxxx" });
+// Place order
+await withDirect.place({ wallet_id: "wal_abc", split_by_merchant: true });
+
+// Or cancel
+await withDirect.cancel({ reason: "Changed my mind" });
 ```
 
-### Collection journey
+### Fulfilment workflow
 
 ```typescript
-const session = await client.checkouts.create({ merchantId: "merchant_123" });
+// 1. Discover available methods for this basket
+const methods = await session.fulfilment.methods();
+// → [{ type: "delivery", label: "Standard Delivery", cost: { amount: 399, currency: "GBP" }, ... },
+//    { type: "collection", label: "Click & Collect", cost: null, instant: false, slots_required: true },
+//    { type: "digital", label: "E-Ticket", instant: true, slots_required: false }]
 
-// Browse available collection slots
-const slots = await session.collectionSlots({ date: "2025-06-15", locationId: "loc_001" });
-const slot = slots.data?.find((s) => s.available);
+// 2. Browse time slots for a method
+const slots = await session.fulfilment.slots({
+  type: "collection",
+  date: "2025-06-15",
+  location_id: "loc_001",
+});
 
-// Set collection fulfilment
-await session.setFulfilment({
-  method: "COLLECTION",
+// 3. Set fulfilment
+await session.fulfilment.set({
+  type: "collection",
+  slot_id: slots.data[0].id,
   collection: {
-    locationId: "loc_001",
-    slot,
-    collectorName: "Alice Smith",
-    collectorPhone: "+44 7700 900000",
+    location_id: "loc_001",
+    collector_name: "Alice Smith",
+    collector_phone: "+44 7700 900000",
   },
 });
 ```
@@ -140,27 +208,27 @@ await session.setFulfilment({
 The explicit-ID API is always available alongside the fluent API:
 
 ```typescript
-const session = await client.checkouts.create({ merchantId: "merchant_123" });
+const session = await hf.checkout.sessions.create({ input: { type: "text", prompt: "..." } });
 const id = session.id;
 
-await client.checkouts.items.add(id, { name: "Coffee", quantity: 1, unitPrice: "4.50" });
-await client.checkouts.setCustomer(id, { email: "alice@example.com" });
-await client.checkouts.billing.set(id, { address: { line1: "42 High St", city: "London", postalCode: "SW1A 1AA", country: "GB" } });
-await client.checkouts.fulfilment.set(id, { method: "SHIPPING", shipping: { address: { line1: "42 High St", city: "London", postalCode: "SW1A 1AA", country: "GB" } } });
-await client.checkouts.complete(id, { agenticPaymentToken: "apt_live_xxxx" });
+await hf.checkout.sessions.items.add(id, { items: [{ name: "Coffee", quantity: 1, unit_price: { amount: 450, currency: "GBP" } }] });
+await hf.checkout.sessions.setCustomer(id, { email: "alice@example.com" });
+await hf.checkout.sessions.setBilling(id, { address: { ... } });
+await hf.checkout.sessions.fulfilment.set(id, { type: "delivery", ... });
+await hf.checkout.sessions.place(id, { wallet_id: "wal_abc" });
 ```
 
 ### Per-request API key
 
 ```typescript
 // Override on a single call
-const data = await client.products.search({ query: "shoes" }, {
+const data = await hf.checkout.products.search({ query: "shoes" }, {
   apiKey: "different-api-key",
 });
 
 // Or use withApiKey() for zero-allocation key switching
-const shared = new HyperfoldCheckout();
-await shared.withApiKey(userApiKey).products.search({ query: "shoes" });
+const shared = new Hyperfold();
+await shared.withApiKey(userApiKey).checkout.products.search({ query: "shoes" });
 ```
 
 ### Error handling
@@ -169,7 +237,7 @@ await shared.withApiKey(userApiKey).products.search({ query: "shoes" });
 import { HyperfoldCheckoutError } from "@hyperfold-ai/checkout-sdk";
 
 try {
-  await client.checkouts.get("nonexistent");
+  await hf.checkout.sessions.get("nonexistent");
 } catch (error) {
   if (error instanceof HyperfoldCheckoutError) {
     console.log(error.status);  // 404
@@ -179,6 +247,25 @@ try {
 }
 ```
 
+## Industry examples
+
+The `examples/verticals/` directory shows complete checkout flows across industries:
+
+| Vertical | File | Scenarios |
+|----------|------|-----------|
+| Groceries | `groceries.ts` | Weekly shop from prompt, photo-based item addition, multi-merchant price optimisation, click & collect |
+| Airlines | `airlines.ts` | Return flight booking, seat/legroom preferences, e-ticket fulfilment, rebooking |
+| Gaming | `gaming.ts` | Voice-triggered in-game purchase, virtual currency, season pass, photo-based cosmetic matching |
+| Travel | `travel.ts` | Multi-component trip (hotel + transfers + activities), hotel concierge voice ordering |
+| Restaurants | `restaurants.ts` | Delivery ordering, photo menu ordering, group takeaway with collection |
+| Healthcare | `healthcare.ts` | Photo prescription ordering, repeat prescriptions, pharmacy collection |
+| Fashion | `fashion.ts` | Street style photo matching, Instagram screenshot shopping, size/colour resolution |
+| Events | `events.ts` | Concert tickets, festival passes, parking/drinks add-ons, e-tickets |
+| Automotive | `automotive.ts` | Service booking, photo damage assessment, voice roadside assistance |
+| Education | `education.ts` | Course enrollment, certification exam booking, textbooks from syllabus photo |
+| B2B | `b2b-wholesale.ts` | Bulk procurement, photo shelf replenishment, multi-supplier price optimisation |
+| Home Services | `home-services.ts` | Emergency plumber via voice, photo repair quotes, annual service booking |
+
 ## Configuration
 
 | Option | Description | Default |
@@ -186,10 +273,8 @@ try {
 | `apiKey` | API key for `Authorization: Bearer` header | --- |
 | `baseUrl` | API base URL | `https://checkout.api.hyperfold.io` |
 
-Both options can be passed to the constructor:
-
 ```typescript
-const client = new HyperfoldCheckout({
+const hf = new Hyperfold({
   apiKey: process.env.HYPERFOLD_CHECKOUT_API_KEY,
   baseUrl: "https://checkout.api.hyperfold.io",
 });
@@ -199,7 +284,7 @@ const client = new HyperfoldCheckout({
 
 ```
 typespec/             TypeSpec API definitions (source of truth)
-  ├── common.tsp        Shared scalars, pagination, errors
+  ├── common.tsp        Shared scalars, pagination, errors, Input, Money
   ├── main.tsp          Service root
   ├── checkouts/        Checkout session models & operations
   ├── merchants/        Merchant models & operations
@@ -211,7 +296,7 @@ spec/                 Generated OpenAPI 3.0 spec
 
 sdk/                  @hyperfold-ai/checkout-sdk package
   └── src/
-      ├── checkout.ts     Main HyperfoldCheckout client class
+      ├── checkout.ts     Hyperfold client + Checkout namespace
       ├── session.ts      Fluent CheckoutSession wrapper
       ├── resource.ts     Base Resource class
       ├── client.ts       Low-level openapi-fetch client
@@ -219,12 +304,14 @@ sdk/                  @hyperfold-ai/checkout-sdk package
       ├── types.ts        Option interfaces
       ├── schema.d.ts     Generated types (from OpenAPI spec)
       └── resources/      Domain resource classes
-          ├── checkouts.ts
+          ├── sessions.ts
           ├── merchants.ts
           ├── products.ts
           └── services.ts
 
 examples/             Runnable examples
+  ├── verticals/        Industry-specific checkout flows
+  └── *.ts              SDK feature examples
 ```
 
 The build pipeline: **TypeSpec** &rarr; **OpenAPI spec** &rarr; **openapi-typescript** (types) &rarr; **openapi-fetch** (runtime)
@@ -275,17 +362,26 @@ make publish
 ### Running examples
 
 ```bash
-export HYPERFOLD_CHECKOUT_API_KEY=hf_checkout_live_xxxx
+export HYPERFOLD_CHECKOUT_API_KEY=hf_live_xxxx
+
+# SDK features
 cd examples
 pnpm tsx create-checkout.ts
-pnpm tsx basket-management.ts
-pnpm tsx collection-journey.ts
-pnpm tsx merchant-capabilities.ts
-pnpm tsx product-recommendations.ts
-pnpm tsx search-products.ts
-pnpm tsx search-merchants.ts
-pnpm tsx search-services.ts
 pnpm tsx error-handling.ts
+
+# Industry verticals
+pnpm tsx verticals/groceries.ts
+pnpm tsx verticals/airlines.ts
+pnpm tsx verticals/gaming.ts
+pnpm tsx verticals/restaurants.ts
+pnpm tsx verticals/travel.ts
+pnpm tsx verticals/fashion.ts
+pnpm tsx verticals/healthcare.ts
+pnpm tsx verticals/events.ts
+pnpm tsx verticals/automotive.ts
+pnpm tsx verticals/education.ts
+pnpm tsx verticals/b2b-wholesale.ts
+pnpm tsx verticals/home-services.ts
 ```
 
 ## API reference
@@ -294,46 +390,41 @@ pnpm tsx error-handling.ts
 
 | Resource | Methods |
 |----------|---------|
-| `client.merchants` | `search`, `get`, `extract`, `capabilities` |
-| `client.products` | `search`, `get`, `extract`, `recommendations` |
-| `client.services` | `search`, `get`, `extract` |
-| `client.checkouts` | `list`, `create`, `get`, `update`, `cancel`, `setCustomer`, `complete`, `recommendations`, `collectionSlots` |
-| `client.checkouts.items` | `add`, `addBatch`, `set`, `update`, `remove`, `removeBatch` |
-| `client.checkouts.billing` | `set` |
-| `client.checkouts.fulfilment` | `set` |
+| `hf.checkout.merchants` | `search`, `get`, `extract`, `capabilities` |
+| `hf.checkout.products` | `search`, `get`, `extract`, `recommendations` |
+| `hf.checkout.services` | `search`, `get`, `extract` |
+| `hf.checkout.sessions` | `list`, `create`, `get`, `update`, `place`, `cancel`, `setCustomer`, `setBilling`, `recommendations` |
+| `hf.checkout.sessions.items` | `list`, `add`, `set`, `update`, `remove` |
+| `hf.checkout.sessions.fulfilment` | `set`, `methods`, `slots` |
 
 ### CheckoutSession (fluent)
 
-Returned by `create()` and `get()`. Bound methods that don't require passing `checkoutId`:
+Returned by `create()` and `get()`. Bound methods that don't require passing `sessionId`:
 
 | Method | Description |
 |--------|-------------|
-| `session.items.add(body)` | Add a single item |
-| `session.items.addBatch(body)` | Add multiple items |
+| `session.items.add(body)` | Add items (prompt, image, or direct) |
 | `session.items.set(body)` | Replace all items |
 | `session.items.update(itemId, body)` | Update item quantity/metadata |
 | `session.items.remove(itemId)` | Remove a single item |
-| `session.items.removeBatch(body)` | Remove multiple items |
+| `session.fulfilment.methods()` | List available fulfilment methods |
+| `session.fulfilment.slots(query)` | Browse time slots by method type |
+| `session.fulfilment.set(body)` | Set fulfilment details |
 | `session.setCustomer(body)` | Set customer details |
 | `session.setBilling(body)` | Set billing address |
-| `session.setFulfilment(body)` | Set fulfilment (shipping/collection) |
-| `session.complete(body)` | Complete with payment token |
-| `session.cancel()` | Cancel the session |
+| `session.update(body)` | Update session (add/remove by catalogue ID, prompt) |
+| `session.place(body)` | Place the order |
+| `session.cancel(body?)` | Cancel/expire the session |
 | `session.refresh()` | Re-fetch from server |
 | `session.recommendations(query?)` | Get basket recommendations |
-| `session.collectionSlots(query?)` | Browse collection time slots |
 
 ### Checkout status lifecycle
 
 ```
-OPEN -> READY -> PAYMENT_PENDING -> COMPLETED
-                                 -> CANCELLED
-                                 -> EXPIRED
+created -> priced -> placed -> fulfilled
 ```
 
-- **OPEN** --- Session created, items can be modified
-- **READY** --- All required info present, ready for payment
-- **PAYMENT_PENDING** --- Payment initiated, basket locked
-- **COMPLETED** --- Payment succeeded
-- **CANCELLED** --- Explicitly cancelled
-- **EXPIRED** --- Session timed out
+- **created** --- Session created, items can be modified
+- **priced** --- All items resolved and priced, ready for placement
+- **placed** --- Order placed, payment processed
+- **fulfilled** --- Order delivered/collected/activated

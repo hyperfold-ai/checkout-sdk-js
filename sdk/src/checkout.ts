@@ -38,7 +38,7 @@ export class Checkout {
   }
 }
 
-export default class HyperfoldCheckout {
+export default class Hyperfold {
   private readonly _defaults: HyperfoldCheckoutOptions;
 
   readonly checkout: Checkout;
@@ -72,7 +72,7 @@ export default class HyperfoldCheckout {
    * so headers are committed to the Request before the event loop yields.
    *
    * ```ts
-   * const client = new HyperfoldCheckout();
+   * const client = new Hyperfold();
    *
    * // Chain in a single expression — safe for concurrent handlers:
    * await client.withApiKey(userKey).checkout.products.search({ query: "shoes" });
