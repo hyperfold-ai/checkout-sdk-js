@@ -1,13 +1,11 @@
 /**
  * Basket Management
  *
- * Demonstrates all basket operations:
- * - Add a single item
- * - Add multiple items in batch
- * - Update item quantity
- * - Remove a single item
- * - Remove multiple items in batch
- * - Replace all items (set)
+ * Demonstrates basket operations using the prompt-first API:
+ * - Add items via natural-language prompt
+ * - Add items via image/photo input
+ * - Add items directly by catalogue ID
+ * - Remove items via update
  *
  * Run:
  *   tsx basket-management.ts
@@ -18,125 +16,67 @@ import { createClient } from "./config.js";
 async function main() {
   const client = createClient();
 
-  // ── Create empty checkout ─────────────────────────────
+  // ── Create checkout with prompt ──────────────────────
 
   console.log("=== Basket Management ===\n");
 
-  const session = await client.checkouts.create({
-    merchantId: "merchant_123",
+  const session = await client.checkout.create({
+    user_id: "usr_abc123",
+    input: {
+      type: "text",
+      prompt: "Start a new grocery order",
+    },
   });
   console.log(`Created checkout: ${session.id}`);
-  console.log(`  Items: ${session.data.basket.itemCount}`);
+  console.log(`  Items: ${session.data.basket.item_count}`);
 
-  // ── Add a single item ─────────────────────────────────
+  // ── Add items via prompt ─────────────────────────────
 
-  console.log("\n--- Add single item ---");
-  const withBread = await session.items.add({
-    productId: "prod_001",
-    name: "Sourdough Bread",
-    quantity: 1,
-    unitPrice: "4.50",
+  console.log("\n--- Add items via prompt ---");
+  const withGroceries = await session.items.add({
+    input: {
+      type: "text",
+      prompt: "Add 2 loaves of sourdough bread, a dozen free-range eggs, and 500g unsalted butter",
+    },
   });
-  console.log(`  Items: ${withBread.data.basket.itemCount}`);
-  console.log(`  Subtotal: ${withBread.data.totals.subtotal}`);
+  console.log(`  Items: ${withGroceries.data.basket.item_count}`);
+  console.log(`  Total: ${withGroceries.data.totals.total.amount} ${withGroceries.data.totals.total.currency}`);
 
-  // ── Add multiple items in batch ───────────────────────
+  // ── Add items via photo ──────────────────────────────
 
-  console.log("\n--- Add batch of items ---");
-  const withBatch = await withBread.items.addBatch({
-    items: [
-      {
-        productId: "prod_002",
-        name: "Free-range Eggs (12 pack)",
-        quantity: 1,
-        unitPrice: "3.99",
-      },
-      {
-        productId: "prod_003",
-        name: "Unsalted Butter",
-        quantity: 2,
-        unitPrice: "2.50",
-      },
-      {
-        productId: "prod_004",
-        name: "Fresh Strawberries",
-        quantity: 1,
-        unitPrice: "3.00",
-      },
+  console.log("\n--- Add items from a photo ---");
+  const withPhoto = await withGroceries.items.add({
+    input: {
+      type: "photo",
+      image_url: "https://example.com/fridge-contents.jpg",
+      hint: "The items that are running low",
+    },
+  });
+  console.log(`  Items: ${withPhoto.data.basket.item_count}`);
+
+  // ── Add items directly by catalogue ID ───────────────
+
+  console.log("\n--- Add items directly ---");
+  const withDirect = await withPhoto.update({
+    add: [
+      { catalogue_id: "cat_coffee_beans_500g", quantity: 1 },
+      { catalogue_id: "cat_oat_milk_1l", quantity: 2 },
     ],
   });
-  console.log(`  Items: ${withBatch.data.basket.itemCount}`);
-  console.log(`  Subtotal: ${withBatch.data.totals.subtotal}`);
-  for (const item of withBatch.data.basket.items) {
-    console.log(`    ${item.name} x${item.quantity} — ${item.totalPrice}`);
+  console.log(`  Items: ${withDirect.data.basket.item_count}`);
+  console.log(`  Total: ${withDirect.data.totals.total.amount} ${withDirect.data.totals.total.currency}`);
+  for (const item of withDirect.data.basket.items) {
+    console.log(`    ${item.name} x${item.quantity} — ${item.total_price.amount} ${item.total_price.currency}`);
   }
 
-  // ── Update item quantity ──────────────────────────────
+  // ── Remove items ─────────────────────────────────────
 
-  console.log("\n--- Update quantity ---");
-  const butterItem = withBatch.data.basket.items.find(
-    (i) => i.name === "Unsalted Butter",
-  );
-  if (butterItem) {
-    const updated = await withBatch.items.update(butterItem.id, {
-      quantity: 3,
-    });
-    const updatedButter = updated.data.basket.items.find(
-      (i) => i.id === butterItem.id,
-    );
-    console.log(
-      `  Butter quantity: ${updatedButter?.quantity} (total: ${updatedButter?.totalPrice})`,
-    );
-  }
-
-  // ── Remove a single item ──────────────────────────────
-
-  console.log("\n--- Remove single item ---");
-  const strawberryItem = withBatch.data.basket.items.find(
-    (i) => i.name === "Fresh Strawberries",
-  );
-  if (strawberryItem) {
-    const afterRemove = await withBatch.items.remove(strawberryItem.id);
-    console.log(`  Items after remove: ${afterRemove.data.basket.itemCount}`);
-  }
-
-  // ── Remove multiple items in batch ────────────────────
-
-  console.log("\n--- Remove batch of items ---");
-  const itemIds = withBatch.data.basket.items
-    .filter((i) => i.name !== "Sourdough Bread")
-    .map((i) => i.id);
-  const afterBatchRemove = await withBatch.items.removeBatch({
-    itemIds,
+  console.log("\n--- Remove items ---");
+  const afterRemove = await withDirect.update({
+    remove: ["cat_oat_milk_1l"],
   });
-  console.log(
-    `  Items after batch remove: ${afterBatchRemove.data.basket.itemCount}`,
-  );
-
-  // ── Replace all items (set) ───────────────────────────
-
-  console.log("\n--- Replace all items (set) ---");
-  const replaced = await afterBatchRemove.items.set({
-    items: [
-      {
-        productId: "prod_010",
-        name: "Artisan Coffee Beans (500g)",
-        quantity: 1,
-        unitPrice: "12.99",
-      },
-      {
-        productId: "prod_011",
-        name: "Oat Milk (1L)",
-        quantity: 2,
-        unitPrice: "1.80",
-      },
-    ],
-  });
-  console.log(`  Items: ${replaced.data.basket.itemCount}`);
-  console.log(`  Subtotal: ${replaced.data.totals.subtotal}`);
-  for (const item of replaced.data.basket.items) {
-    console.log(`    ${item.name} x${item.quantity} — ${item.totalPrice}`);
-  }
+  console.log(`  Items after remove: ${afterRemove.data.basket.item_count}`);
+  console.log(`  Total: ${afterRemove.data.totals.total.amount} ${afterRemove.data.totals.total.currency}`);
 }
 
 main().catch(console.error);

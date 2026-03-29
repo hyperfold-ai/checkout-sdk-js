@@ -33,12 +33,12 @@ async function main() {
   }
 
   console.log("\nPayment methods:");
-  for (const method of caps.data.paymentMethods) {
+  for (const method of caps.data.payment_methods) {
     console.log(`  ${method}`);
   }
 
   console.log("\nDelivery methods:");
-  for (const method of caps.data.deliveryMethods) {
+  for (const method of caps.data.delivery_methods) {
     console.log(`  ${method}`);
   }
 
@@ -54,9 +54,11 @@ async function main() {
   const preferredCurrency = caps.data.currencies[0];
   console.log(`Using currency: ${preferredCurrency}`);
 
-  const session = await client.checkouts.create({
-    merchantId,
-    currency: preferredCurrency,
+  const session = await client.checkout.create({
+    input: {
+      type: "text",
+      prompt: `Order from ${merchantId} in ${preferredCurrency}`,
+    },
   });
   console.log(`Created checkout: ${session.id} (status: ${session.data.status})`);
 }

@@ -24,7 +24,7 @@ async function main() {
   console.log(`Found ${results.data?.length ?? 0} services`);
   for (const service of results.data ?? []) {
     console.log(
-      `  ${service.name} — ${service.price} ${service.currency} (${service.available ? "Available" : "Unavailable"})`,
+      `  ${service.name} — ${service.price.amount} ${service.price.currency} (${service.available ? "Available" : "Unavailable"})`,
     );
     if (service.duration) {
       console.log(`    Duration: ${service.duration}`);
@@ -41,13 +41,13 @@ async function main() {
       "I need a wedding hairstylist and makeup artist for a bride and " +
       "4 bridesmaids on June 15th. Also looking for a photographer " +
       "who specialises in outdoor ceremonies.",
-    maxTokens: 65536,
+    max_tokens: 65536,
     category: "Wedding",
   });
   console.log(`Extracted ${extracted.data?.length ?? 0} services`);
   for (const service of extracted.data ?? []) {
     console.log(
-      `  ${service.name} — ${service.price} ${service.currency} (${service.available ? "Available" : "Unavailable"})`,
+      `  ${service.name} — ${service.price.amount} ${service.price.currency} (${service.available ? "Available" : "Unavailable"})`,
     );
   }
 
@@ -57,11 +57,11 @@ async function main() {
     console.log(`\nService details for: ${serviceId}`);
     const details = await client.services.get(serviceId);
     console.log(`  Name: ${details.data.name}`);
-    console.log(`  Type: ${details.data.serviceType}`);
-    if (details.data.availableSlots?.length) {
-      console.log(`  Available slots: ${details.data.availableSlots.length}`);
-      for (const slot of details.data.availableSlots.slice(0, 3)) {
-        console.log(`    ${slot.startTime} - ${slot.endTime}`);
+    console.log(`  Type: ${details.data.service_type}`);
+    if (details.data.available_slots?.length) {
+      console.log(`  Available slots: ${details.data.available_slots.length}`);
+      for (const slot of details.data.available_slots.slice(0, 3)) {
+        console.log(`    ${slot.start_time} - ${slot.end_time}`);
       }
     }
   }

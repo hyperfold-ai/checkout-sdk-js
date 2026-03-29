@@ -24,20 +24,20 @@ async function main() {
   console.log(`Found ${marketplaceResults.data?.length ?? 0} products`);
   for (const product of marketplaceResults.data ?? []) {
     console.log(
-      `  ${product.name} — ${product.price} ${product.currency} (${product.inStock ? "In Stock" : "Out of Stock"})`,
+      `  ${product.name} — ${product.price.amount} ${product.price.currency} (${product.in_stock ? "In Stock" : "Out of Stock"})`,
     );
   }
 
-  console.log('\nFiltered search: "bread" under 10.00');
+  console.log('\nFiltered search: "bread" under 1000 (minor units)');
   const filteredResults = await client.products.search({
     query: "bread",
-    maxPrice: "10.00",
+    max_price: "1000",
     category: "Bakery",
     size: 5,
   });
   console.log(`Found ${filteredResults.data?.length ?? 0} products`);
   for (const product of filteredResults.data ?? []) {
-    console.log(`  ${product.name} — ${product.price} ${product.currency}`);
+    console.log(`  ${product.name} — ${product.price.amount} ${product.price.currency}`);
   }
 
   // ── Agentic prompt extraction (POST /v1/products/extract) ──
@@ -50,13 +50,13 @@ async function main() {
       "I need organic sourdough bread, free-range eggs, unsalted butter, " +
       "and fresh strawberries for a family brunch this weekend. " +
       "Preferably under £10 each, from local bakeries or farm shops.",
-    maxTokens: 65536,
+    max_tokens: 65536,
     category: "Grocery",
   });
   console.log(`Extracted ${extracted.data?.length ?? 0} products`);
   for (const product of extracted.data ?? []) {
     console.log(
-      `  ${product.name} — ${product.price} ${product.currency} (merchant: ${product.merchantId})`,
+      `  ${product.name} — ${product.price.amount} ${product.price.currency} (merchant: ${product.merchant_id})`,
     );
   }
 

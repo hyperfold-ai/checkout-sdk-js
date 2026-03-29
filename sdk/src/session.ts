@@ -1,18 +1,17 @@
 import type { paths } from "./schema.js";
 import type { RequestOptions } from "./types.js";
-import type { Checkouts } from "./resources/checkouts.js";
+import type { Checkout } from "./resources/checkouts.js";
 
-type ItemPath = paths["/v1/checkouts/{checkoutId}"];
-type ItemsPath = paths["/v1/checkouts/{checkoutId}/items"];
-type ItemsBatchPath = paths["/v1/checkouts/{checkoutId}/items/batch"];
-type ItemsRemovePath = paths["/v1/checkouts/{checkoutId}/items/remove"];
-type ItemItemPath = paths["/v1/checkouts/{checkoutId}/items/{itemId}"];
-type CustomerPath = paths["/v1/checkouts/{checkoutId}/customer"];
-type BillingPath = paths["/v1/checkouts/{checkoutId}/billing"];
-type FulfilmentPath = paths["/v1/checkouts/{checkoutId}/fulfilment"];
-type CompletePath = paths["/v1/checkouts/{checkoutId}/complete"];
-type RecommendationsPath = paths["/v1/checkouts/{checkoutId}/recommendations"];
-type CollectionSlotsPath = paths["/v1/checkouts/{checkoutId}/collection-slots"];
+type SessionPath = paths["/v1/checkout/sessions/{session_id}"];
+type ItemsPath = paths["/v1/checkout/sessions/{session_id}/items"];
+type ItemPath = paths["/v1/checkout/sessions/{session_id}/items/{item_id}"];
+type PlacePath = paths["/v1/checkout/sessions/{session_id}:place"];
+type CancelPath = paths["/v1/checkout/sessions/{session_id}:cancel"];
+type CustomerPath = paths["/v1/checkout/sessions/{session_id}/customer"];
+type BillingPath = paths["/v1/checkout/sessions/{session_id}/billing"];
+type FulfilmentPath = paths["/v1/checkout/sessions/{session_id}/fulfilment"];
+type RecommendationsPath = paths["/v1/checkout/sessions/{session_id}/recommendations"];
+type CollectionSlotsPath = paths["/v1/checkout/sessions/{session_id}/collection-slots"];
 
 /**
  * Bound item operations on a checkout session.
@@ -21,125 +20,100 @@ type CollectionSlotsPath = paths["/v1/checkouts/{checkoutId}/collection-slots"];
  * server response.
  */
 export class CheckoutSessionItems {
-  private readonly _checkoutId: string;
-  private readonly _checkouts: Checkouts;
+  private readonly _sessionId: string;
+  private readonly _checkout: Checkout;
 
   /** @internal */
-  constructor(checkoutId: string, checkouts: Checkouts) {
-    this._checkoutId = checkoutId;
-    this._checkouts = checkouts;
+  constructor(sessionId: string, checkout: Checkout) {
+    this._sessionId = sessionId;
+    this._checkout = checkout;
   }
 
   async add(
     body: ItemsPath["post"]["requestBody"]["content"]["application/json"],
     options?: RequestOptions,
   ): Promise<CheckoutSession> {
-    const result = await this._checkouts.items.add(
-      this._checkoutId,
+    const result = await this._checkout.items.add(
+      this._sessionId,
       body,
       options,
     );
-    return new CheckoutSession(result, this._checkouts);
-  }
-
-  async addBatch(
-    body: ItemsBatchPath["post"]["requestBody"]["content"]["application/json"],
-    options?: RequestOptions,
-  ): Promise<CheckoutSession> {
-    const result = await this._checkouts.items.addBatch(
-      this._checkoutId,
-      body,
-      options,
-    );
-    return new CheckoutSession(result, this._checkouts);
+    return new CheckoutSession(result, this._checkout);
   }
 
   async set(
     body: ItemsPath["put"]["requestBody"]["content"]["application/json"],
     options?: RequestOptions,
   ): Promise<CheckoutSession> {
-    const result = await this._checkouts.items.set(
-      this._checkoutId,
+    const result = await this._checkout.items.set(
+      this._sessionId,
       body,
       options,
     );
-    return new CheckoutSession(result, this._checkouts);
+    return new CheckoutSession(result, this._checkout);
   }
 
   async update(
     itemId: string,
-    body: ItemItemPath["patch"]["requestBody"]["content"]["application/json"],
+    body: ItemPath["patch"]["requestBody"]["content"]["application/json"],
     options?: RequestOptions,
   ): Promise<CheckoutSession> {
-    const result = await this._checkouts.items.update(
-      this._checkoutId,
+    const result = await this._checkout.items.update(
+      this._sessionId,
       itemId,
       body,
       options,
     );
-    return new CheckoutSession(result, this._checkouts);
+    return new CheckoutSession(result, this._checkout);
   }
 
   async remove(
     itemId: string,
     options?: RequestOptions,
   ): Promise<CheckoutSession> {
-    const result = await this._checkouts.items.remove(
-      this._checkoutId,
+    const result = await this._checkout.items.remove(
+      this._sessionId,
       itemId,
       options,
     );
-    return new CheckoutSession(result, this._checkouts);
-  }
-
-  async removeBatch(
-    body: ItemsRemovePath["post"]["requestBody"]["content"]["application/json"],
-    options?: RequestOptions,
-  ): Promise<CheckoutSession> {
-    const result = await this._checkouts.items.removeBatch(
-      this._checkoutId,
-      body,
-      options,
-    );
-    return new CheckoutSession(result, this._checkouts);
+    return new CheckoutSession(result, this._checkout);
   }
 }
 
 /**
  * A fluent wrapper around a checkout session.
  *
- * Returned by `client.checkouts.create()` and `client.checkouts.get()`.
- * Provides bound methods so you don't need to pass `checkoutId` repeatedly.
+ * Returned by `client.checkout.create()` and `client.checkout.get()`.
+ * Provides bound methods so you don't need to pass `sessionId` repeatedly.
  *
  * ```ts
- * const session = await client.checkouts.create({ merchantId: "m_1" });
- * const updated = await session.items.add({ name: "Coffee", quantity: 1, unitPrice: "4.50" });
- * await updated.setCustomer({ email: "alice@example.com" });
- * await updated.complete({ agenticPaymentToken: "apt_live_xxxx" });
- * ```
- *
- * The existing explicit-ID API still works:
- * ```ts
- * await client.checkouts.setCustomer(checkoutId, { email: "alice@example.com" });
+ * const session = await client.checkout.create({
+ *   input: { type: "text", prompt: "Order my usual weekly groceries" },
+ *   context: true,
+ * });
+ * const updated = await session.items.add({
+ *   items: [{ name: "Coffee", quantity: 1, unit_price: { amount: 450, currency: "GBP" } }],
+ * });
+ * await updated.place({ wallet_id: "wal_7kx9m2" });
  * ```
  */
 export class CheckoutSession {
   /** The raw API response body — same shape as the non-fluent API returns. */
-  readonly data: ItemPath["get"]["responses"]["200"]["content"]["application/json"]["data"];
+  readonly data: SessionPath["get"]["responses"]["200"]["content"]["application/json"]["data"];
 
   /** Bound item operations for this session. */
   readonly items: CheckoutSessionItems;
 
-  private readonly _checkouts: Checkouts;
+  private readonly _checkout: Checkout;
 
   /** @internal */
   constructor(
-    response: { data: ItemPath["get"]["responses"]["200"]["content"]["application/json"]["data"] },
-    checkouts: Checkouts,
+    response: { data: SessionPath["get"]["responses"]["200"]["content"]["application/json"]["data"] },
+    checkout: Checkout,
   ) {
     this.data = response.data;
-    this._checkouts = checkouts;
-    this.items = new CheckoutSessionItems(this.data.id, checkouts);
+    this._checkout = checkout;
+    this.items = new CheckoutSessionItems(this.data.id, checkout);
   }
 
   /** The checkout session ID. */
@@ -148,68 +122,72 @@ export class CheckoutSession {
   }
 
   async update(
-    body: ItemPath["patch"]["requestBody"]["content"]["application/json"],
+    body: SessionPath["patch"]["requestBody"]["content"]["application/json"],
     options?: RequestOptions,
   ): Promise<CheckoutSession> {
-    const result = await this._checkouts.update(this.data.id, body, options);
-    return new CheckoutSession(result, this._checkouts);
+    const result = await this._checkout.update(this.data.id, body, options);
+    return new CheckoutSession(result, this._checkout);
   }
 
   async setCustomer(
     body: CustomerPath["put"]["requestBody"]["content"]["application/json"],
     options?: RequestOptions,
   ): Promise<CheckoutSession> {
-    const result = await this._checkouts.setCustomer(
+    const result = await this._checkout.setCustomer(
       this.data.id,
       body,
       options,
     );
-    return new CheckoutSession(result, this._checkouts);
+    return new CheckoutSession(result, this._checkout);
   }
 
   async setBilling(
     body: BillingPath["put"]["requestBody"]["content"]["application/json"],
     options?: RequestOptions,
   ): Promise<CheckoutSession> {
-    const result = await this._checkouts.billing.set(
+    const result = await this._checkout.setBilling(
       this.data.id,
       body,
       options,
     );
-    return new CheckoutSession(result, this._checkouts);
+    return new CheckoutSession(result, this._checkout);
   }
 
   async setFulfilment(
     body: FulfilmentPath["put"]["requestBody"]["content"]["application/json"],
     options?: RequestOptions,
   ): Promise<CheckoutSession> {
-    const result = await this._checkouts.fulfilment.set(
+    const result = await this._checkout.setFulfilment(
       this.data.id,
       body,
       options,
     );
-    return new CheckoutSession(result, this._checkouts);
+    return new CheckoutSession(result, this._checkout);
   }
 
-  async complete(
-    body: CompletePath["post"]["requestBody"]["content"]["application/json"],
+  async place(
+    body: PlacePath["post"]["requestBody"]["content"]["application/json"],
     options?: RequestOptions,
   ): Promise<CheckoutSession> {
-    const result = await this._checkouts.complete(
+    const result = await this._checkout.place(
       this.data.id,
       body,
       options,
     );
-    return new CheckoutSession(result, this._checkouts);
+    return new CheckoutSession(result, this._checkout);
   }
 
-  async cancel(options?: RequestOptions): Promise<void> {
-    await this._checkouts.cancel(this.data.id, options);
+  async cancel(
+    body?: NonNullable<CancelPath["post"]["requestBody"]>["content"]["application/json"],
+    options?: RequestOptions,
+  ): Promise<CheckoutSession> {
+    const result = await this._checkout.cancel(this.data.id, body, options);
+    return new CheckoutSession(result, this._checkout);
   }
 
   /** Re-fetch this session from the server. */
   async refresh(options?: RequestOptions): Promise<CheckoutSession> {
-    return this._checkouts.get(this.data.id, options);
+    return this._checkout.get(this.data.id, options);
   }
 
   /** Get recommended items for this checkout basket. */
@@ -217,7 +195,7 @@ export class CheckoutSession {
     query?: RecommendationsPath["get"]["parameters"]["query"],
     options?: RequestOptions,
   ) {
-    return this._checkouts.recommendations(this.data.id, query, options);
+    return this._checkout.recommendations(this.data.id, query, options);
   }
 
   /** List available collection time slots. */
@@ -225,6 +203,6 @@ export class CheckoutSession {
     query?: CollectionSlotsPath["get"]["parameters"]["query"],
     options?: RequestOptions,
   ) {
-    return this._checkouts.collectionSlots(this.data.id, query, options);
+    return this._checkout.collectionSlots(this.data.id, query, options);
   }
 }

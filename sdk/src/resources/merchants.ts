@@ -3,9 +3,9 @@ import type { RequestOptions } from "../types.js";
 import { Resource } from "../resource.js";
 
 type SearchPath = paths["/v1/merchants"];
-type ItemPath = paths["/v1/merchants/{merchantId}"];
+type ItemPath = paths["/v1/merchants/{merchant_id}"];
 type ExtractPath = paths["/v1/merchants/extract"];
-type CapabilitiesPath = paths["/v1/merchants/{merchantId}/capabilities"];
+type CapabilitiesPath = paths["/v1/merchants/{merchant_id}/capabilities"];
 
 export class Merchants extends Resource {
   async search(
@@ -23,27 +23,14 @@ export class Merchants extends Resource {
 
   async get(merchantId: string, options?: RequestOptions) {
     return this._unwrap(
-      this._client.GET("/v1/merchants/{merchantId}", {
-        params: { path: { merchantId } },
+      this._client.GET("/v1/merchants/{merchant_id}", {
+        params: { path: { merchant_id: merchantId } },
         headers: this._auth(options),
         signal: options?.signal,
       }),
     );
   }
 
-  /**
-   * Extract merchants from a natural-language prompt using an agentic flow.
-   *
-   * The prompt can be a fully-fledged description of desired merchants.
-   * The server runs an agentic extraction pipeline within the given token budget.
-   *
-   * ```ts
-   * const result = await client.merchants.extract({
-   *   prompt: "Find me local grocery shops and organic food stores near Camden",
-   *   maxTokens: 65536,
-   * });
-   * ```
-   */
   async extract(
     body: ExtractPath["post"]["requestBody"]["content"]["application/json"],
     options?: RequestOptions,
@@ -57,19 +44,10 @@ export class Merchants extends Resource {
     );
   }
 
-  /**
-   * Discover a merchant's checkout capabilities — supported currencies,
-   * countries, payment methods, delivery options, and features.
-   *
-   * ```ts
-   * const caps = await client.merchants.capabilities("merchant_123");
-   * console.log(caps.data.currencies); // ["GBP", "EUR", "USD"]
-   * ```
-   */
   async capabilities(merchantId: string, options?: RequestOptions) {
     return this._unwrap(
-      this._client.GET("/v1/merchants/{merchantId}/capabilities", {
-        params: { path: { merchantId } },
+      this._client.GET("/v1/merchants/{merchant_id}/capabilities", {
+        params: { path: { merchant_id: merchantId } },
         headers: this._auth(options),
         signal: options?.signal,
       }),

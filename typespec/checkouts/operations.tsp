@@ -8,24 +8,24 @@ using TypeSpec.Rest;
 
 namespace HyperfoldCheckout.Checkout;
 
-// ── Item input (shared by create, add, batch, set) ──────
+// ── Item input (for direct item creation) ──────────────
 
 model CreateItemInput {
-  productId?: string;
-  serviceId?: string;
+  product_id?: string;
+  service_id?: string;
   name: string;
   quantity: int32;
-  unitPrice: HyperfoldCheckout.BigDecimalString;
+  unit_price: HyperfoldCheckout.Money;
   metadata?: HyperfoldCheckout.StringMap;
 }
 
-// ── Checkouts ───────────────────────────────────────────
+// ── Checkout Sessions (standard CRUD) ──────────────────
 
-@route("/v1/checkouts")
-interface Checkouts {
+@route("/v1/checkout/sessions")
+interface CheckoutSessions {
+  @doc("List checkout sessions")
   @get list(
     @query status?: string,
-    @query merchantId?: string,
     @query page?: int32,
     @query size?: int32,
   ): {
@@ -36,14 +36,14 @@ interface Checkouts {
     };
   } | HyperfoldCheckout.InternalError;
 
+  @doc("Create a new checkout session from any input modality")
   @post create(
     @body body: {
-      merchantId: string;
-      currency?: HyperfoldCheckout.Currency;
+      user_id?: string;
+      input?: HyperfoldCheckout.Input;
       items?: CreateItemInput[];
-      customer?: CustomerDetails;
-      billing?: BillingDetails;
-      fulfilment?: FulfilmentDetails;
+      context?: boolean;
+      options?: HyperfoldCheckout.CheckoutOptions;
     },
   ): {
     @statusCode statusCode: 201;
@@ -52,9 +52,10 @@ interface Checkouts {
     };
   } | HyperfoldCheckout.ValidationError | HyperfoldCheckout.InternalError;
 
-  @route("{checkoutId}")
+  @route("{session_id}")
+  @doc("Get a checkout session by ID")
   @get get(
-    @path checkoutId: string,
+    @path session_id: string,
   ): {
     @statusCode statusCode: 200;
     @body body: {
@@ -62,10 +63,15 @@ interface Checkouts {
     };
   } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.InternalError;
 
-  @route("{checkoutId}")
+  @route("{session_id}")
+  @doc("Update a checkout session — add/remove items, change delivery, or update details")
   @patch(#{implicitOptionality: true}) update(
-    @path checkoutId: string,
+    @path session_id: string,
     @body body: {
+      input?: HyperfoldCheckout.Input;
+      add?: CatalogueItemInput[];
+      remove?: string[];
+      delivery_window?: string;
       customer?: CustomerDetails;
       billing?: BillingDetails;
       fulfilment?: FulfilmentDetails;
@@ -77,21 +83,39 @@ interface Checkouts {
     };
   } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
 
-  @route("{checkoutId}")
-  @delete cancel(
-    @path checkoutId: string,
-  ): {
-    @statusCode statusCode: 204;
-  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
 }
 
-// ── Items (single + batch) ──────────────────────────────
+// ── Items sub-resource ─────────────────────────────────
 
-@route("/v1/checkouts/{checkoutId}/items")
+@route("/v1/checkout/sessions/{session_id}/items")
 interface CheckoutItems {
+  @doc("List items in the checkout basket")
+  @get list(
+    @path session_id: string,
+  ): {
+    @statusCode statusCode: 200;
+    @body body: {
+      data: BasketItem[];
+    };
+  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.InternalError;
+
+  @doc("Add items to the checkout — via prompt, image, or direct input")
+  @post add(
+    @path session_id: string,
+    @body body: {
+      input?: HyperfoldCheckout.Input;
+      items?: CreateItemInput[];
+    },
+  ): {
+    @statusCode statusCode: 200;
+    @body body: {
+      data: CheckoutSessionDetails;
+    };
+  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
+
   @doc("Replace all items in the basket")
   @put set(
-    @path checkoutId: string,
+    @path session_id: string,
     @body body: {
       items: CreateItemInput[];
     },
@@ -102,49 +126,11 @@ interface CheckoutItems {
     };
   } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
 
-  @doc("Add a single item to the basket")
-  @post add(
-    @path checkoutId: string,
-    @body body: CreateItemInput,
-  ): {
-    @statusCode statusCode: 201;
-    @body body: {
-      data: CheckoutSessionDetails;
-    };
-  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
-
-  @route("batch")
-  @doc("Add multiple items to the basket in a single request")
-  @post addBatch(
-    @path checkoutId: string,
-    @body body: {
-      items: CreateItemInput[];
-    },
-  ): {
-    @statusCode statusCode: 201;
-    @body body: {
-      data: CheckoutSessionDetails;
-    };
-  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
-
-  @route("remove")
-  @doc("Remove multiple items from the basket by their IDs")
-  @post removeBatch(
-    @path checkoutId: string,
-    @body body: {
-      itemIds: string[];
-    },
-  ): {
-    @statusCode statusCode: 200;
-    @body body: {
-      data: CheckoutSessionDetails;
-    };
-  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
-
-  @route("{itemId}")
+  @route("{item_id}")
+  @doc("Update an item's quantity or metadata")
   @patch(#{implicitOptionality: true}) update(
-    @path checkoutId: string,
-    @path itemId: string,
+    @path session_id: string,
+    @path item_id: string,
     @body body: {
       quantity?: int32;
       metadata?: HyperfoldCheckout.StringMap;
@@ -156,10 +142,11 @@ interface CheckoutItems {
     };
   } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
 
-  @route("{itemId}")
+  @route("{item_id}")
+  @doc("Remove an item from the basket")
   @delete remove(
-    @path checkoutId: string,
-    @path itemId: string,
+    @path session_id: string,
+    @path item_id: string,
   ): {
     @statusCode statusCode: 200;
     @body body: {
@@ -168,61 +155,16 @@ interface CheckoutItems {
   } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
 }
 
-// ── Customer ────────────────────────────────────────────
+// ── Custom Actions (Google AIP colon syntax) ───────────
 
-@route("/v1/checkouts/{checkoutId}/customer")
-interface CheckoutCustomer {
-  @put set(
-    @path checkoutId: string,
-    @body body: CustomerDetails,
-  ): {
-    @statusCode statusCode: 200;
+@route("/v1/checkout/sessions/{session_id}:place")
+@doc("Finalise the session and place the order")
+interface CheckoutSessionPlace {
+  @post place(
+    @path session_id: string,
     @body body: {
-      data: CheckoutSessionDetails;
-    };
-  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
-}
-
-// ── Billing ─────────────────────────────────────────────
-
-@route("/v1/checkouts/{checkoutId}/billing")
-interface CheckoutBilling {
-  @put set(
-    @path checkoutId: string,
-    @body body: BillingDetails,
-  ): {
-    @statusCode statusCode: 200;
-    @body body: {
-      data: CheckoutSessionDetails;
-    };
-  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
-}
-
-// ── Fulfilment ──────────────────────────────────────────
-
-@route("/v1/checkouts/{checkoutId}/fulfilment")
-interface CheckoutFulfilment {
-  @put set(
-    @path checkoutId: string,
-    @body body: FulfilmentDetails,
-  ): {
-    @statusCode statusCode: 200;
-    @body body: {
-      data: CheckoutSessionDetails;
-    };
-  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
-}
-
-// ── Complete ────────────────────────────────────────────
-
-@route("/v1/checkouts/{checkoutId}/complete")
-interface CheckoutComplete {
-  @post complete(
-    @path checkoutId: string,
-    @body body: {
-      agenticPaymentToken: string;
-      amount?: HyperfoldCheckout.BigDecimalString;
-      currency?: HyperfoldCheckout.Currency;
+      wallet_id: string;
+      split_by_merchant?: boolean;
     },
   ): {
     @statusCode statusCode: 200;
@@ -232,13 +174,72 @@ interface CheckoutComplete {
   } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
 }
 
-// ── Recommendations ─────────────────────────────────────
+@route("/v1/checkout/sessions/{session_id}:cancel")
+@doc("Cancel and expire a checkout session that is no longer needed")
+interface CheckoutSessionCancel {
+  @post cancel(
+    @path session_id: string,
+    @body body?: {
+      @doc("Optional reason for cancellation")
+      reason?: string;
+    },
+  ): {
+    @statusCode statusCode: 200;
+    @body body: {
+      data: CheckoutSessionDetails;
+    };
+  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
+}
 
-@route("/v1/checkouts/{checkoutId}/recommendations")
+// ── Sub-resources ──────────────────────────────────────
+
+@route("/v1/checkout/sessions/{session_id}/customer")
+interface CheckoutCustomer {
+  @doc("Set customer details on a checkout session")
+  @put set(
+    @path session_id: string,
+    @body body: CustomerDetails,
+  ): {
+    @statusCode statusCode: 200;
+    @body body: {
+      data: CheckoutSessionDetails;
+    };
+  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
+}
+
+@route("/v1/checkout/sessions/{session_id}/billing")
+interface CheckoutBilling {
+  @doc("Set billing details on a checkout session")
+  @put set(
+    @path session_id: string,
+    @body body: BillingDetails,
+  ): {
+    @statusCode statusCode: 200;
+    @body body: {
+      data: CheckoutSessionDetails;
+    };
+  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
+}
+
+@route("/v1/checkout/sessions/{session_id}/fulfilment")
+interface CheckoutFulfilment {
+  @doc("Set fulfilment details on a checkout session")
+  @put set(
+    @path session_id: string,
+    @body body: FulfilmentDetails,
+  ): {
+    @statusCode statusCode: 200;
+    @body body: {
+      data: CheckoutSessionDetails;
+    };
+  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
+}
+
+@route("/v1/checkout/sessions/{session_id}/recommendations")
 interface CheckoutRecommendations {
   @doc("Get recommended items for the current checkout basket")
   @get list(
-    @path checkoutId: string,
+    @path session_id: string,
     @query limit?: int32,
   ): {
     @statusCode statusCode: 200;
@@ -248,15 +249,13 @@ interface CheckoutRecommendations {
   } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.InternalError;
 }
 
-// ── Collection Slots ────────────────────────────────────
-
-@route("/v1/checkouts/{checkoutId}/collection-slots")
+@route("/v1/checkout/sessions/{session_id}/collection-slots")
 interface CheckoutCollectionSlots {
   @doc("List available collection time slots for a checkout")
   @get list(
-    @path checkoutId: string,
+    @path session_id: string,
     @query date?: string,
-    @query locationId?: string,
+    @query location_id?: string,
   ): {
     @statusCode statusCode: 200;
     @body body: {

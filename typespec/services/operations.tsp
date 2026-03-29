@@ -12,7 +12,7 @@ namespace HyperfoldCheckout.Service;
 interface Services {
   @get search(
     @query query?: string,
-    @query merchantIds?: string,
+    @query merchant_ids?: string,
     @query category?: string,
     @query page?: int32,
     @query size?: int32,
@@ -24,9 +24,9 @@ interface Services {
     };
   } | HyperfoldCheckout.InternalError;
 
-  @route("{serviceId}")
+  @route("{service_id}")
   @get get(
-    @path serviceId: string,
+    @path service_id: string,
   ): {
     @statusCode statusCode: 200;
     @body body: {
@@ -44,9 +44,9 @@ interface ServiceExtraction {
       prompt: string;
 
       @doc("Maximum token budget for the agentic extraction (default: 65536)")
-      maxTokens?: int32;
+      max_tokens?: int32;
 
-      merchantIds?: string;
+      merchant_ids?: string;
       category?: string;
     },
   ): {

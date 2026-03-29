@@ -4,7 +4,7 @@ import type { HyperfoldCheckoutOptions } from "./types.js";
 import { Merchants } from "./resources/merchants.js";
 import { Products } from "./resources/products.js";
 import { Services } from "./resources/services.js";
-import { Checkouts } from "./resources/checkouts.js";
+import { Checkout } from "./resources/checkouts.js";
 
 export default class HyperfoldCheckout {
   private readonly _defaults: HyperfoldCheckoutOptions;
@@ -12,7 +12,7 @@ export default class HyperfoldCheckout {
   readonly merchants: Merchants;
   readonly products: Products;
   readonly services: Services;
-  readonly checkouts: Checkouts;
+  readonly checkout: Checkout;
 
   constructor(options: HyperfoldCheckoutOptions = {}) {
     this._defaults = {
@@ -25,7 +25,7 @@ export default class HyperfoldCheckout {
     this.merchants = new Merchants(client, this._defaults);
     this.products = new Products(client, this._defaults);
     this.services = new Services(client, this._defaults);
-    this.checkouts = new Checkouts(client, this._defaults);
+    this.checkout = new Checkout(client, this._defaults);
   }
 
   /** Current default API key. */

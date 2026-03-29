@@ -16,7 +16,7 @@ async function main() {
   // 404 — Resource not found
   console.log("Fetching a non-existent checkout session...");
   try {
-    await client.checkouts.get("nonexistent");
+    await client.checkout.get("nonexistent");
   } catch (error) {
     if (error instanceof HyperfoldCheckoutError) {
       console.log(`HyperfoldCheckoutError (${error.status}): ${error.message}`);
@@ -27,11 +27,13 @@ async function main() {
   }
 
   // 400 — Validation error
-  console.log("\nCreating checkout with invalid data...");
+  console.log("\nCreating checkout with invalid input...");
   try {
-    await client.checkouts.create({
-      merchantId: "",
-      currency: "INVALID" as never,
+    await client.checkout.create({
+      input: {
+        type: "text" as const,
+        prompt: "",
+      },
     });
   } catch (error) {
     if (error instanceof HyperfoldCheckoutError) {

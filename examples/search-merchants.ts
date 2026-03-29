@@ -47,7 +47,7 @@ async function main() {
     prompt:
       "I'm planning a dinner party and need a good butcher shop, " +
       "a wine merchant, and a florist, all ideally in central London.",
-    maxTokens: 65536,
+    max_tokens: 65536,
   });
   console.log(`Extracted ${extracted.data?.length ?? 0} merchants`);
   for (const merchant of extracted.data ?? []) {
