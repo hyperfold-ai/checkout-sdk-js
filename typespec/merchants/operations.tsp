@@ -8,7 +8,7 @@ using TypeSpec.Rest;
 
 namespace HyperfoldCheckout.Merchant;
 
-@route("/v1/merchants")
+@route("/v1/checkout/merchants")
 interface Merchants {
   @get search(
     @query query?: string,
@@ -34,7 +34,7 @@ interface Merchants {
   } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.InternalError;
 }
 
-@route("/v1/merchants/extract")
+@route("/v1/checkout/merchants/extract")
 interface MerchantExtraction {
   @doc("Extract merchants from a natural-language prompt using an agentic flow")
   @post extract(
@@ -56,7 +56,7 @@ interface MerchantExtraction {
   } | HyperfoldCheckout.ValidationError | HyperfoldCheckout.InternalError;
 }
 
-@route("/v1/merchants/{merchant_id}/capabilities")
+@route("/v1/checkout/merchants/{merchant_id}/capabilities")
 interface MerchantCheckoutCapabilities {
   @doc("Discover supported currencies, countries, payment methods, and delivery options for a merchant")
   @get get(

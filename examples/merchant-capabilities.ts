@@ -20,7 +20,7 @@ async function main() {
 
   console.log(`=== Capabilities for ${merchantId} ===\n`);
 
-  const caps = await client.merchants.capabilities(merchantId);
+  const caps = await client.checkout.merchants.capabilities(merchantId);
 
   console.log("Supported currencies:");
   for (const currency of caps.data.currencies) {
@@ -54,7 +54,7 @@ async function main() {
   const preferredCurrency = caps.data.currencies[0];
   console.log(`Using currency: ${preferredCurrency}`);
 
-  const session = await client.checkout.create({
+  const session = await client.checkout.sessions.create({
     input: {
       type: "text",
       prompt: `Order from ${merchantId} in ${preferredCurrency}`,

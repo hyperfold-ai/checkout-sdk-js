@@ -8,7 +8,7 @@
  *   session.setCustomer(...), session.items.add(...), session.place(...)
  *
  * Explicit-ID API (still available):
- *   client.checkout.setCustomer(sessionId, ...), client.checkout.items.add(sessionId, ...)
+ *   client.checkout.sessions.setCustomer(sessionId, ...), client.checkout.sessions.items.add(sessionId, ...)
  *
  * Run:
  *   tsx create-checkout.ts
@@ -23,7 +23,7 @@ async function promptFirstExample() {
 
   // Step 1: Create checkout with a natural-language prompt
   console.log("Step 1: Creating checkout from prompt...");
-  const session = await client.checkout.create({
+  const session = await client.checkout.sessions.create({
     user_id: "usr_abc123",
     input: {
       type: "text",
@@ -86,8 +86,8 @@ async function promptFirstExample() {
 
   // Step 6: Set fulfilment — shipping
   console.log("\nStep 6: Setting fulfilment (shipping)...");
-  const withFulfilment = await withBilling.setFulfilment({
-    method: "shipping",
+  const withFulfilment = await withBilling.fulfilment.set({
+    type: "delivery",
     shipping: {
       address: {
         line1: "42 High Street",
@@ -98,7 +98,7 @@ async function promptFirstExample() {
       instructions: "Leave at the door",
     },
   });
-  console.log("  Fulfilment set to shipping");
+  console.log("  Fulfilment set to delivery");
 
   // Step 7: Check recommendations
   console.log("\nStep 7: Checking recommendations...");
@@ -126,7 +126,7 @@ async function explicitIdExample() {
 
   console.log("\n=== Explicit-ID API (also available) ===\n");
 
-  const session = await client.checkout.create({
+  const session = await client.checkout.sessions.create({
     input: {
       type: "text",
       prompt: "I need a pair of running shoes, size 10",
@@ -135,7 +135,7 @@ async function explicitIdExample() {
   const sessionId = session.id;
   console.log(`Created checkout: ${sessionId}`);
 
-  await client.checkout.items.add(sessionId, {
+  await client.checkout.sessions.items.add(sessionId, {
     items: [
       {
         product_id: "prod_010",
@@ -146,11 +146,11 @@ async function explicitIdExample() {
     ],
   });
 
-  await client.checkout.setCustomer(sessionId, {
+  await client.checkout.sessions.setCustomer(sessionId, {
     email: "bob@example.com",
   });
 
-  await client.checkout.setBilling(sessionId, {
+  await client.checkout.sessions.setBilling(sessionId, {
     address: {
       line1: "123 Main St",
       city: "New York",
@@ -159,8 +159,8 @@ async function explicitIdExample() {
     },
   });
 
-  await client.checkout.setFulfilment(sessionId, {
-    method: "shipping",
+  await client.checkout.sessions.fulfilment.set(sessionId, {
+    type: "delivery",
     shipping: {
       address: {
         line1: "123 Main St",
@@ -171,7 +171,7 @@ async function explicitIdExample() {
     },
   });
 
-  await client.checkout.place(sessionId, {
+  await client.checkout.sessions.place(sessionId, {
     wallet_id: "wal_9ab3x1",
   });
 

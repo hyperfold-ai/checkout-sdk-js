@@ -17,7 +17,7 @@ async function main() {
   console.log("=== Filter-based Search ===\n");
 
   console.log('Marketplace search: "organic coffee beans"');
-  const marketplaceResults = await client.products.search({
+  const marketplaceResults = await client.checkout.products.search({
     query: "organic coffee beans",
     size: 5,
   });
@@ -29,7 +29,7 @@ async function main() {
   }
 
   console.log('\nFiltered search: "bread" under 1000 (minor units)');
-  const filteredResults = await client.products.search({
+  const filteredResults = await client.checkout.products.search({
     query: "bread",
     max_price: "1000",
     category: "Bakery",
@@ -45,7 +45,7 @@ async function main() {
   console.log("\n=== Agentic Prompt Extraction ===\n");
 
   console.log("Extracting products from natural-language prompt...");
-  const extracted = await client.products.extract({
+  const extracted = await client.checkout.products.extract({
     prompt:
       "I need organic sourdough bread, free-range eggs, unsalted butter, " +
       "and fresh strawberries for a family brunch this weekend. " +
@@ -64,7 +64,7 @@ async function main() {
   if (extracted.data && extracted.data.length > 0) {
     const productId = extracted.data[0].id;
     console.log(`\nProduct details for: ${productId}`);
-    const details = await client.products.get(productId);
+    const details = await client.checkout.products.get(productId);
     console.log(`  Name: ${details.data.name}`);
     console.log(`  Brand: ${details.data.brand ?? "N/A"}`);
     console.log(`  SKU: ${details.data.sku ?? "N/A"}`);

@@ -20,7 +20,7 @@ async function main() {
 
   console.log("=== Basket Management ===\n");
 
-  const session = await client.checkout.create({
+  const session = await client.checkout.sessions.create({
     user_id: "usr_abc123",
     input: {
       type: "text",

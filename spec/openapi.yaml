@@ -4,6 +4,531 @@ info:
   version: '2025-01-01'
 tags: []
 paths:
+  /v1/checkout/merchants:
+    get:
+      operationId: Merchants_search
+      parameters:
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+          explode: false
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Merchant.MerchantSummary'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationInfo'
+                required:
+                  - data
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+  /v1/checkout/merchants/extract:
+    post:
+      operationId: MerchantExtraction_extract
+      description: Extract merchants from a natural-language prompt using an agentic flow
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Merchant.MerchantSummary'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationInfo'
+                required:
+                  - data
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prompt:
+                  type: string
+                  description: Natural-language prompt describing desired merchants
+                max_tokens:
+                  type: integer
+                  format: int32
+                  description: 'Maximum token budget for the agentic extraction (default: 65536)'
+                category:
+                  type: string
+              required:
+                - prompt
+  /v1/checkout/merchants/{merchant_id}:
+    get:
+      operationId: Merchants_get
+      parameters:
+        - name: merchant_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Merchant.MerchantDetails'
+                required:
+                  - data
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+  /v1/checkout/merchants/{merchant_id}/capabilities:
+    get:
+      operationId: MerchantCheckoutCapabilities_get
+      description: Discover supported currencies, countries, payment methods, and delivery options for a merchant
+      parameters:
+        - name: merchant_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Merchant.MerchantCapabilities'
+                required:
+                  - data
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+  /v1/checkout/products:
+    get:
+      operationId: Products_search
+      parameters:
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: merchant_ids
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: min_price
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: max_price
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+          explode: false
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product.ProductSummary'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationInfo'
+                required:
+                  - data
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+  /v1/checkout/products/extract:
+    post:
+      operationId: ProductExtraction_extract
+      description: Extract products from a natural-language prompt using an agentic flow
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product.ProductSummary'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationInfo'
+                required:
+                  - data
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prompt:
+                  type: string
+                  description: Natural-language prompt describing desired products
+                max_tokens:
+                  type: integer
+                  format: int32
+                  description: 'Maximum token budget for the agentic extraction (default: 65536)'
+                merchant_ids:
+                  type: string
+                category:
+                  type: string
+                min_price:
+                  type: string
+                max_price:
+                  type: string
+              required:
+                - prompt
+  /v1/checkout/products/recommendations:
+    get:
+      operationId: ProductRecommendations_list
+      description: Get product recommendations based on product IDs, merchant, or category
+      parameters:
+        - name: product_ids
+          in: query
+          required: false
+          description: Comma-separated product IDs to base recommendations on
+          schema:
+            type: string
+          explode: false
+        - name: merchant_id
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product.ProductRecommendation'
+                required:
+                  - data
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+  /v1/checkout/products/{product_id}:
+    get:
+      operationId: Products_get
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product.ProductDetails'
+                required:
+                  - data
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+  /v1/checkout/services:
+    get:
+      operationId: Services_search
+      parameters:
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: merchant_ids
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+          explode: false
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Service.ServiceSummary'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationInfo'
+                required:
+                  - data
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+  /v1/checkout/services/extract:
+    post:
+      operationId: ServiceExtraction_extract
+      description: Extract services from a natural-language prompt using an agentic flow
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Service.ServiceSummary'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationInfo'
+                required:
+                  - data
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prompt:
+                  type: string
+                  description: Natural-language prompt describing desired services
+                max_tokens:
+                  type: integer
+                  format: int32
+                  description: 'Maximum token budget for the agentic extraction (default: 65536)'
+                merchant_ids:
+                  type: string
+                category:
+                  type: string
+              required:
+                - prompt
+  /v1/checkout/services/{service_id}:
+    get:
+      operationId: Services_get
+      parameters:
+        - name: service_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Service.ServiceDetails'
+                required:
+                  - data
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
   /v1/checkout/sessions:
     get:
       operationId: CheckoutSessions_list
@@ -254,54 +779,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Checkout.BillingDetails'
-  /v1/checkout/sessions/{session_id}/collection-slots:
-    get:
-      operationId: CheckoutCollectionSlots_list
-      description: List available collection time slots for a checkout
-      parameters:
-        - name: session_id
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: date
-          in: query
-          required: false
-          schema:
-            type: string
-          explode: false
-        - name: location_id
-          in: query
-          required: false
-          schema:
-            type: string
-          explode: false
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Checkout.CollectionSlot'
-                required:
-                  - data
-        '404':
-          description: The server cannot find the requested resource.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NotFoundError'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InternalError'
   /v1/checkout/sessions/{session_id}/customer:
     put:
       operationId: CheckoutCustomer_set
@@ -406,6 +883,102 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Checkout.FulfilmentDetails'
+  /v1/checkout/sessions/{session_id}/fulfilment/methods:
+    get:
+      operationId: CheckoutFulfilmentMethods_list
+      description: List available fulfilment methods for this session based on basket contents and delivery address
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Checkout.FulfilmentMethod'
+                required:
+                  - data
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+  /v1/checkout/sessions/{session_id}/fulfilment/slots:
+    get:
+      operationId: CheckoutFulfilmentSlots_list
+      description: List available time slots for a fulfilment method
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: type
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Checkout.FulfilmentType'
+          explode: false
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: location_id
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Checkout.FulfilmentSlot'
+                required:
+                  - data
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
   /v1/checkout/sessions/{session_id}/items:
     get:
       operationId: CheckoutItems_list
@@ -817,531 +1390,6 @@ paths:
                   type: boolean
               required:
                 - wallet_id
-  /v1/merchants:
-    get:
-      operationId: Merchants_search
-      parameters:
-        - name: query
-          in: query
-          required: false
-          schema:
-            type: string
-          explode: false
-        - name: category
-          in: query
-          required: false
-          schema:
-            type: string
-          explode: false
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-          explode: false
-        - name: size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-          explode: false
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Merchant.MerchantSummary'
-                  pagination:
-                    $ref: '#/components/schemas/PaginationInfo'
-                required:
-                  - data
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InternalError'
-  /v1/merchants/extract:
-    post:
-      operationId: MerchantExtraction_extract
-      description: Extract merchants from a natural-language prompt using an agentic flow
-      parameters: []
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Merchant.MerchantSummary'
-                  pagination:
-                    $ref: '#/components/schemas/PaginationInfo'
-                required:
-                  - data
-        '400':
-          description: The server could not understand the request due to invalid syntax.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ValidationError'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InternalError'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                prompt:
-                  type: string
-                  description: Natural-language prompt describing desired merchants
-                max_tokens:
-                  type: integer
-                  format: int32
-                  description: 'Maximum token budget for the agentic extraction (default: 65536)'
-                category:
-                  type: string
-              required:
-                - prompt
-  /v1/merchants/{merchant_id}:
-    get:
-      operationId: Merchants_get
-      parameters:
-        - name: merchant_id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/Merchant.MerchantDetails'
-                required:
-                  - data
-        '404':
-          description: The server cannot find the requested resource.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NotFoundError'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InternalError'
-  /v1/merchants/{merchant_id}/capabilities:
-    get:
-      operationId: MerchantCheckoutCapabilities_get
-      description: Discover supported currencies, countries, payment methods, and delivery options for a merchant
-      parameters:
-        - name: merchant_id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/Merchant.MerchantCapabilities'
-                required:
-                  - data
-        '404':
-          description: The server cannot find the requested resource.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NotFoundError'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InternalError'
-  /v1/products:
-    get:
-      operationId: Products_search
-      parameters:
-        - name: query
-          in: query
-          required: false
-          schema:
-            type: string
-          explode: false
-        - name: merchant_ids
-          in: query
-          required: false
-          schema:
-            type: string
-          explode: false
-        - name: category
-          in: query
-          required: false
-          schema:
-            type: string
-          explode: false
-        - name: min_price
-          in: query
-          required: false
-          schema:
-            type: string
-          explode: false
-        - name: max_price
-          in: query
-          required: false
-          schema:
-            type: string
-          explode: false
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-          explode: false
-        - name: size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-          explode: false
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Product.ProductSummary'
-                  pagination:
-                    $ref: '#/components/schemas/PaginationInfo'
-                required:
-                  - data
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InternalError'
-  /v1/products/extract:
-    post:
-      operationId: ProductExtraction_extract
-      description: Extract products from a natural-language prompt using an agentic flow
-      parameters: []
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Product.ProductSummary'
-                  pagination:
-                    $ref: '#/components/schemas/PaginationInfo'
-                required:
-                  - data
-        '400':
-          description: The server could not understand the request due to invalid syntax.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ValidationError'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InternalError'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                prompt:
-                  type: string
-                  description: Natural-language prompt describing desired products
-                max_tokens:
-                  type: integer
-                  format: int32
-                  description: 'Maximum token budget for the agentic extraction (default: 65536)'
-                merchant_ids:
-                  type: string
-                category:
-                  type: string
-                min_price:
-                  type: string
-                max_price:
-                  type: string
-              required:
-                - prompt
-  /v1/products/recommendations:
-    get:
-      operationId: ProductRecommendations_list
-      description: Get product recommendations based on product IDs, merchant, or category
-      parameters:
-        - name: product_ids
-          in: query
-          required: false
-          description: Comma-separated product IDs to base recommendations on
-          schema:
-            type: string
-          explode: false
-        - name: merchant_id
-          in: query
-          required: false
-          schema:
-            type: string
-          explode: false
-        - name: category
-          in: query
-          required: false
-          schema:
-            type: string
-          explode: false
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-          explode: false
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Product.ProductRecommendation'
-                required:
-                  - data
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InternalError'
-  /v1/products/{product_id}:
-    get:
-      operationId: Products_get
-      parameters:
-        - name: product_id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/Product.ProductDetails'
-                required:
-                  - data
-        '404':
-          description: The server cannot find the requested resource.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NotFoundError'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InternalError'
-  /v1/services:
-    get:
-      operationId: Services_search
-      parameters:
-        - name: query
-          in: query
-          required: false
-          schema:
-            type: string
-          explode: false
-        - name: merchant_ids
-          in: query
-          required: false
-          schema:
-            type: string
-          explode: false
-        - name: category
-          in: query
-          required: false
-          schema:
-            type: string
-          explode: false
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-          explode: false
-        - name: size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-          explode: false
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Service.ServiceSummary'
-                  pagination:
-                    $ref: '#/components/schemas/PaginationInfo'
-                required:
-                  - data
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InternalError'
-  /v1/services/extract:
-    post:
-      operationId: ServiceExtraction_extract
-      description: Extract services from a natural-language prompt using an agentic flow
-      parameters: []
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Service.ServiceSummary'
-                  pagination:
-                    $ref: '#/components/schemas/PaginationInfo'
-                required:
-                  - data
-        '400':
-          description: The server could not understand the request due to invalid syntax.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ValidationError'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InternalError'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                prompt:
-                  type: string
-                  description: Natural-language prompt describing desired services
-                max_tokens:
-                  type: integer
-                  format: int32
-                  description: 'Maximum token budget for the agentic extraction (default: 65536)'
-                merchant_ids:
-                  type: string
-                category:
-                  type: string
-              required:
-                - prompt
-  /v1/services/{service_id}:
-    get:
-      operationId: Services_get
-      parameters:
-        - name: service_id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/Service.ServiceDetails'
-                required:
-                  - data
-        '404':
-          description: The server cannot find the requested resource.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NotFoundError'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InternalError'
 security:
   - BearerAuth: []
 components:
@@ -1537,90 +1585,32 @@ components:
         location_id:
           type: string
         location:
-          $ref: '#/components/schemas/Checkout.CollectionLocation'
+          $ref: '#/components/schemas/Checkout.FulfilmentLocation'
         slot:
-          $ref: '#/components/schemas/Checkout.CollectionSlot'
+          $ref: '#/components/schemas/Checkout.FulfilmentSlot'
         collector_name:
           type: string
         collector_phone:
           type: string
         pickup_instructions:
           type: string
+      description: Collection fulfilment details
     Checkout.CollectionDetailsUpdate:
       type: object
       properties:
         location_id:
           type: string
         location:
-          $ref: '#/components/schemas/Checkout.CollectionLocationUpdate'
+          $ref: '#/components/schemas/Checkout.FulfilmentLocationUpdate'
         slot:
-          $ref: '#/components/schemas/Checkout.CollectionSlotUpdate'
+          $ref: '#/components/schemas/Checkout.FulfilmentSlotUpdate'
         collector_name:
           type: string
         collector_phone:
           type: string
         pickup_instructions:
           type: string
-    Checkout.CollectionLocation:
-      type: object
-      required:
-        - id
-        - name
-        - address
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-        address:
-          $ref: '#/components/schemas/Checkout.Address'
-    Checkout.CollectionLocationUpdate:
-      type: object
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-        address:
-          $ref: '#/components/schemas/Checkout.AddressUpdate'
-    Checkout.CollectionSlot:
-      type: object
-      required:
-        - id
-        - date
-        - start_time
-        - end_time
-        - available
-      properties:
-        id:
-          type: string
-        date:
-          type: string
-          description: ISO-8601 date (e.g. 2025-06-15)
-        start_time:
-          type: string
-          description: Time in HH:MM format (e.g. 09:00)
-        end_time:
-          type: string
-          description: Time in HH:MM format (e.g. 10:00)
-        available:
-          type: boolean
-    Checkout.CollectionSlotUpdate:
-      type: object
-      properties:
-        id:
-          type: string
-        date:
-          type: string
-          description: ISO-8601 date (e.g. 2025-06-15)
-        start_time:
-          type: string
-          description: Time in HH:MM format (e.g. 09:00)
-        end_time:
-          type: string
-          description: Time in HH:MM format (e.g. 10:00)
-        available:
-          type: boolean
+      description: Collection fulfilment details
     Checkout.CreateItemInput:
       type: object
       required:
@@ -1667,33 +1657,158 @@ components:
           type: string
         phone:
           type: string
-    Checkout.DeliveryMethod:
-      type: string
-      enum:
-        - shipping
-        - collection
-        - digital
-        - click_and_collect
     Checkout.FulfilmentDetails:
       type: object
       required:
-        - method
+        - type
       properties:
-        method:
-          $ref: '#/components/schemas/Checkout.DeliveryMethod'
+        type:
+          $ref: '#/components/schemas/Checkout.FulfilmentType'
+        slot_id:
+          type: string
         shipping:
           $ref: '#/components/schemas/Checkout.ShippingDetails'
         collection:
           $ref: '#/components/schemas/Checkout.CollectionDetails'
+      description: Fulfilment configuration for a checkout session
     Checkout.FulfilmentDetailsUpdate:
       type: object
       properties:
-        method:
-          $ref: '#/components/schemas/Checkout.DeliveryMethod'
+        type:
+          $ref: '#/components/schemas/Checkout.FulfilmentType'
+        slot_id:
+          type: string
         shipping:
           $ref: '#/components/schemas/Checkout.ShippingDetailsUpdate'
         collection:
           $ref: '#/components/schemas/Checkout.CollectionDetailsUpdate'
+      description: Fulfilment configuration for a checkout session
+    Checkout.FulfilmentLocation:
+      type: object
+      required:
+        - id
+        - name
+        - address
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        address:
+          $ref: '#/components/schemas/Checkout.Address'
+      description: A location where items can be collected
+    Checkout.FulfilmentLocationUpdate:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        address:
+          $ref: '#/components/schemas/Checkout.AddressUpdate'
+      description: A location where items can be collected
+    Checkout.FulfilmentMethod:
+      type: object
+      required:
+        - type
+        - label
+        - slots_required
+        - instant
+      properties:
+        type:
+          $ref: '#/components/schemas/Checkout.FulfilmentType'
+        label:
+          type: string
+          description: Human-readable label (e.g. 'Standard Delivery', 'Click & Collect')
+        description:
+          type: string
+        cost:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: Estimated cost for this method — null when free
+        estimated_duration:
+          type: string
+          description: Estimated delivery/fulfilment time in ISO 8601 duration (e.g. PT2H, P2D)
+        slots_required:
+          type: boolean
+          description: Whether time-slot selection is required for this method
+        instant:
+          type: boolean
+          description: Whether this method delivers instantly (typical for digital)
+      description: An available fulfilment method for the current session
+    Checkout.FulfilmentSlot:
+      type: object
+      required:
+        - id
+        - type
+        - date
+        - start_time
+        - end_time
+        - available
+      properties:
+        id:
+          type: string
+        type:
+          allOf:
+            - $ref: '#/components/schemas/Checkout.FulfilmentType'
+          description: Fulfilment method this slot belongs to
+        date:
+          type: string
+          description: ISO-8601 date (e.g. 2025-06-15)
+        start_time:
+          type: string
+          description: Time in HH:MM format (e.g. 09:00)
+        end_time:
+          type: string
+          description: Time in HH:MM format (e.g. 10:00)
+        available:
+          type: boolean
+        location:
+          allOf:
+            - $ref: '#/components/schemas/Checkout.FulfilmentLocation'
+          description: Collection/pickup location — present for collection and click_and_collect
+        cost:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: Cost specific to this slot — overrides method-level cost if present
+      description: An available time slot for a fulfilment method
+    Checkout.FulfilmentSlotUpdate:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          allOf:
+            - $ref: '#/components/schemas/Checkout.FulfilmentType'
+          description: Fulfilment method this slot belongs to
+        date:
+          type: string
+          description: ISO-8601 date (e.g. 2025-06-15)
+        start_time:
+          type: string
+          description: Time in HH:MM format (e.g. 09:00)
+        end_time:
+          type: string
+          description: Time in HH:MM format (e.g. 10:00)
+        available:
+          type: boolean
+        location:
+          allOf:
+            - $ref: '#/components/schemas/Checkout.FulfilmentLocationUpdate'
+          description: Collection/pickup location — present for collection and click_and_collect
+        cost:
+          allOf:
+            - $ref: '#/components/schemas/MoneyUpdate'
+          description: Cost specific to this slot — overrides method-level cost if present
+      description: An available time slot for a fulfilment method
+    Checkout.FulfilmentType:
+      type: string
+      enum:
+        - delivery
+        - collection
+        - digital
+        - click_and_collect
+      description: Fulfilment method type
     Checkout.OrderTotals:
       type: object
       required:
@@ -1760,6 +1875,7 @@ components:
           $ref: '#/components/schemas/Checkout.Address'
         instructions:
           type: string
+      description: Shipping fulfilment details
     Checkout.ShippingDetailsUpdate:
       type: object
       properties:
@@ -1767,6 +1883,7 @@ components:
           $ref: '#/components/schemas/Checkout.AddressUpdate'
         instructions:
           type: string
+      description: Shipping fulfilment details
     CheckoutOptions:
       type: object
       properties:
@@ -1973,6 +2090,18 @@ components:
       required:
         - amount
         - currency
+      properties:
+        amount:
+          type: integer
+          format: int64
+          description: Amount in minor units (e.g. cents)
+        currency:
+          allOf:
+            - $ref: '#/components/schemas/Currency'
+          description: ISO-4217 currency code
+      description: Monetary amount in minor units (e.g. 1500 = $15.00)
+    MoneyUpdate:
+      type: object
       properties:
         amount:
           type: integer

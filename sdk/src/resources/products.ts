@@ -2,10 +2,10 @@ import type { paths } from "../schema.js";
 import type { RequestOptions } from "../types.js";
 import { Resource } from "../resource.js";
 
-type SearchPath = paths["/v1/products"];
-type ItemPath = paths["/v1/products/{product_id}"];
-type ExtractPath = paths["/v1/products/extract"];
-type RecommendationsPath = paths["/v1/products/recommendations"];
+type SearchPath = paths["/v1/checkout/products"];
+type ItemPath = paths["/v1/checkout/products/{product_id}"];
+type ExtractPath = paths["/v1/checkout/products/extract"];
+type RecommendationsPath = paths["/v1/checkout/products/recommendations"];
 
 export class Products extends Resource {
   async search(
@@ -13,7 +13,7 @@ export class Products extends Resource {
     options?: RequestOptions,
   ) {
     return this._unwrap(
-      this._client.GET("/v1/products", {
+      this._client.GET("/v1/checkout/products", {
         params: { query },
         headers: this._auth(options),
         signal: options?.signal,
@@ -23,7 +23,7 @@ export class Products extends Resource {
 
   async get(productId: string, options?: RequestOptions) {
     return this._unwrap(
-      this._client.GET("/v1/products/{product_id}", {
+      this._client.GET("/v1/checkout/products/{product_id}", {
         params: { path: { product_id: productId } },
         headers: this._auth(options),
         signal: options?.signal,
@@ -36,7 +36,7 @@ export class Products extends Resource {
     options?: RequestOptions,
   ) {
     return this._unwrap(
-      this._client.POST("/v1/products/extract", {
+      this._client.POST("/v1/checkout/products/extract", {
         body,
         headers: this._auth(options),
         signal: options?.signal,
@@ -49,7 +49,7 @@ export class Products extends Resource {
     options?: RequestOptions,
   ) {
     return this._unwrap(
-      this._client.GET("/v1/products/recommendations", {
+      this._client.GET("/v1/checkout/products/recommendations", {
         params: { query },
         headers: this._auth(options),
         signal: options?.signal,

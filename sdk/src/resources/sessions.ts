@@ -12,10 +12,11 @@ type CancelPath = paths["/v1/checkout/sessions/{session_id}:cancel"];
 type CustomerPath = paths["/v1/checkout/sessions/{session_id}/customer"];
 type BillingPath = paths["/v1/checkout/sessions/{session_id}/billing"];
 type FulfilmentPath = paths["/v1/checkout/sessions/{session_id}/fulfilment"];
+type FulfilmentMethodsPath = paths["/v1/checkout/sessions/{session_id}/fulfilment/methods"];
+type FulfilmentSlotsPath = paths["/v1/checkout/sessions/{session_id}/fulfilment/slots"];
 type RecommendationsPath = paths["/v1/checkout/sessions/{session_id}/recommendations"];
-type CollectionSlotsPath = paths["/v1/checkout/sessions/{session_id}/collection-slots"];
 
-export class CheckoutItems extends Resource {
+export class SessionItems extends Resource {
   async list(
     sessionId: string,
     options?: RequestOptions,
@@ -90,12 +91,58 @@ export class CheckoutItems extends Resource {
   }
 }
 
-export class Checkout extends Resource {
-  readonly items: CheckoutItems;
+export class SessionFulfilment extends Resource {
+  async set(
+    sessionId: string,
+    body: FulfilmentPath["put"]["requestBody"]["content"]["application/json"],
+    options?: RequestOptions,
+  ) {
+    return this._unwrap(
+      this._client.PUT("/v1/checkout/sessions/{session_id}/fulfilment", {
+        params: { path: { session_id: sessionId } },
+        body,
+        headers: this._auth(options),
+        signal: options?.signal,
+      }),
+    );
+  }
+
+  async methods(
+    sessionId: string,
+    options?: RequestOptions,
+  ) {
+    return this._unwrap(
+      this._client.GET("/v1/checkout/sessions/{session_id}/fulfilment/methods", {
+        params: { path: { session_id: sessionId } },
+        headers: this._auth(options),
+        signal: options?.signal,
+      }),
+    );
+  }
+
+  async slots(
+    sessionId: string,
+    query: FulfilmentSlotsPath["get"]["parameters"]["query"],
+    options?: RequestOptions,
+  ) {
+    return this._unwrap(
+      this._client.GET("/v1/checkout/sessions/{session_id}/fulfilment/slots", {
+        params: { path: { session_id: sessionId }, query },
+        headers: this._auth(options),
+        signal: options?.signal,
+      }),
+    );
+  }
+}
+
+export class Sessions extends Resource {
+  readonly items: SessionItems;
+  readonly fulfilment: SessionFulfilment;
 
   constructor(client: ApiClient, defaults: HyperfoldCheckoutOptions) {
     super(client, defaults);
-    this.items = new CheckoutItems(client, defaults);
+    this.items = new SessionItems(client, defaults);
+    this.fulfilment = new SessionFulfilment(client, defaults);
   }
 
   async list(
@@ -199,21 +246,6 @@ export class Checkout extends Resource {
     );
   }
 
-  async setFulfilment(
-    sessionId: string,
-    body: FulfilmentPath["put"]["requestBody"]["content"]["application/json"],
-    options?: RequestOptions,
-  ) {
-    return this._unwrap(
-      this._client.PUT("/v1/checkout/sessions/{session_id}/fulfilment", {
-        params: { path: { session_id: sessionId } },
-        body,
-        headers: this._auth(options),
-        signal: options?.signal,
-      }),
-    );
-  }
-
   async place(
     sessionId: string,
     body: PlacePath["post"]["requestBody"]["content"]["application/json"],
@@ -236,20 +268,6 @@ export class Checkout extends Resource {
   ) {
     return this._unwrap(
       this._client.GET("/v1/checkout/sessions/{session_id}/recommendations", {
-        params: { path: { session_id: sessionId }, query },
-        headers: this._auth(options),
-        signal: options?.signal,
-      }),
-    );
-  }
-
-  async collectionSlots(
-    sessionId: string,
-    query?: CollectionSlotsPath["get"]["parameters"]["query"],
-    options?: RequestOptions,
-  ) {
-    return this._unwrap(
-      this._client.GET("/v1/checkout/sessions/{session_id}/collection-slots", {
         params: { path: { session_id: sessionId }, query },
         headers: this._auth(options),
         signal: options?.signal,

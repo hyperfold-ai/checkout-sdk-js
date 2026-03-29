@@ -17,7 +17,7 @@ async function main() {
   console.log("=== Filter-based Search ===\n");
 
   console.log('Searching for services: "wedding hairstylist"');
-  const results = await client.services.search({
+  const results = await client.checkout.services.search({
     query: "wedding hairstylist",
     size: 5,
   });
@@ -36,7 +36,7 @@ async function main() {
   console.log("\n=== Agentic Prompt Extraction ===\n");
 
   console.log("Extracting services from natural-language prompt...");
-  const extracted = await client.services.extract({
+  const extracted = await client.checkout.services.extract({
     prompt:
       "I need a wedding hairstylist and makeup artist for a bride and " +
       "4 bridesmaids on June 15th. Also looking for a photographer " +
@@ -55,7 +55,7 @@ async function main() {
   if (extracted.data && extracted.data.length > 0) {
     const serviceId = extracted.data[0].id;
     console.log(`\nService details for: ${serviceId}`);
-    const details = await client.services.get(serviceId);
+    const details = await client.checkout.services.get(serviceId);
     console.log(`  Name: ${details.data.name}`);
     console.log(`  Type: ${details.data.service_type}`);
     if (details.data.available_slots?.length) {

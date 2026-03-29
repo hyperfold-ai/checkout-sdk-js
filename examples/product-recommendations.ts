@@ -19,7 +19,7 @@ async function main() {
   console.log("=== Standalone Product Recommendations ===\n");
 
   console.log("Recommendations based on product IDs...");
-  const byProduct = await client.products.recommendations({
+  const byProduct = await client.checkout.products.recommendations({
     product_ids: "prod_001,prod_002",
     limit: 5,
   });
@@ -33,7 +33,7 @@ async function main() {
   }
 
   console.log("\nRecommendations by category...");
-  const byCategory = await client.products.recommendations({
+  const byCategory = await client.checkout.products.recommendations({
     category: "Bakery",
     merchant_id: "merchant_123",
     limit: 3,
@@ -49,7 +49,7 @@ async function main() {
 
   console.log("\n=== Checkout Recommendations ===\n");
 
-  const session = await client.checkout.create({
+  const session = await client.checkout.sessions.create({
     input: {
       type: "text",
       prompt: "Sourdough bread and free-range eggs for brunch",

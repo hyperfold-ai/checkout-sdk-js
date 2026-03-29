@@ -8,7 +8,7 @@ using TypeSpec.Rest;
 
 namespace HyperfoldCheckout.Service;
 
-@route("/v1/services")
+@route("/v1/checkout/services")
 interface Services {
   @get search(
     @query query?: string,
@@ -35,7 +35,7 @@ interface Services {
   } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.InternalError;
 }
 
-@route("/v1/services/extract")
+@route("/v1/checkout/services/extract")
 interface ServiceExtraction {
   @doc("Extract services from a natural-language prompt using an agentic flow")
   @post extract(

@@ -14,8 +14,9 @@ enum CheckoutStatus {
   fulfilled,
 }
 
-enum DeliveryMethod {
-  shipping,
+@doc("Fulfilment method type")
+enum FulfilmentType {
+  delivery,
   collection,
   digital,
   click_and_collect,
@@ -59,23 +60,43 @@ model BillingDetails {
   tax_id?: string;
 }
 
-// ── Shipping ────────────────────────────────────────────
+// ── Fulfilment ──────────────────────────────────────────
 
-model ShippingDetails {
-  address: Address;
-  instructions?: string;
+@doc("An available fulfilment method for the current session")
+model FulfilmentMethod {
+  type: FulfilmentType;
+
+  @doc("Human-readable label (e.g. 'Standard Delivery', 'Click & Collect')")
+  label: string;
+
+  description?: string;
+
+  @doc("Estimated cost for this method — null when free")
+  cost?: HyperfoldCheckout.Money;
+
+  @doc("Estimated delivery/fulfilment time in ISO 8601 duration (e.g. PT2H, P2D)")
+  estimated_duration?: string;
+
+  @doc("Whether time-slot selection is required for this method")
+  slots_required: boolean;
+
+  @doc("Whether this method delivers instantly (typical for digital)")
+  instant: boolean;
 }
 
-// ── Collection ──────────────────────────────────────────
-
-model CollectionLocation {
+@doc("A location where items can be collected")
+model FulfilmentLocation {
   id: string;
   name: string;
   address: Address;
 }
 
-model CollectionSlot {
+@doc("An available time slot for a fulfilment method")
+model FulfilmentSlot {
   id: string;
+
+  @doc("Fulfilment method this slot belongs to")
+  type: FulfilmentType;
 
   @doc("ISO-8601 date (e.g. 2025-06-15)")
   date: string;
@@ -87,21 +108,34 @@ model CollectionSlot {
   end_time: string;
 
   available: boolean;
+
+  @doc("Collection/pickup location — present for collection and click_and_collect")
+  location?: FulfilmentLocation;
+
+  @doc("Cost specific to this slot — overrides method-level cost if present")
+  cost?: HyperfoldCheckout.Money;
 }
 
+@doc("Shipping fulfilment details")
+model ShippingDetails {
+  address: Address;
+  instructions?: string;
+}
+
+@doc("Collection fulfilment details")
 model CollectionDetails {
   location_id: string;
-  location?: CollectionLocation;
-  slot?: CollectionSlot;
+  location?: FulfilmentLocation;
+  slot?: FulfilmentSlot;
   collector_name?: string;
   collector_phone?: string;
   pickup_instructions?: string;
 }
 
-// ── Fulfilment ──────────────────────────────────────────
-
+@doc("Fulfilment configuration for a checkout session")
 model FulfilmentDetails {
-  method: DeliveryMethod;
+  type: FulfilmentType;
+  slot_id?: string;
   shipping?: ShippingDetails;
   collection?: CollectionDetails;
 }

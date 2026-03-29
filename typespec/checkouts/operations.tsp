@@ -235,6 +235,35 @@ interface CheckoutFulfilment {
   } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.ConflictError | HyperfoldCheckout.InternalError;
 }
 
+@route("/v1/checkout/sessions/{session_id}/fulfilment/methods")
+interface CheckoutFulfilmentMethods {
+  @doc("List available fulfilment methods for this session based on basket contents and delivery address")
+  @get list(
+    @path session_id: string,
+  ): {
+    @statusCode statusCode: 200;
+    @body body: {
+      data: FulfilmentMethod[];
+    };
+  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.InternalError;
+}
+
+@route("/v1/checkout/sessions/{session_id}/fulfilment/slots")
+interface CheckoutFulfilmentSlots {
+  @doc("List available time slots for a fulfilment method")
+  @get list(
+    @path session_id: string,
+    @query type: FulfilmentType;
+    @query date?: string;
+    @query location_id?: string;
+  ): {
+    @statusCode statusCode: 200;
+    @body body: {
+      data: FulfilmentSlot[];
+    };
+  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.ValidationError | HyperfoldCheckout.InternalError;
+}
+
 @route("/v1/checkout/sessions/{session_id}/recommendations")
 interface CheckoutRecommendations {
   @doc("Get recommended items for the current checkout basket")
@@ -245,21 +274,6 @@ interface CheckoutRecommendations {
     @statusCode statusCode: 200;
     @body body: {
       data: RecommendedItem[];
-    };
-  } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.InternalError;
-}
-
-@route("/v1/checkout/sessions/{session_id}/collection-slots")
-interface CheckoutCollectionSlots {
-  @doc("List available collection time slots for a checkout")
-  @get list(
-    @path session_id: string,
-    @query date?: string,
-    @query location_id?: string,
-  ): {
-    @statusCode statusCode: 200;
-    @body body: {
-      data: CollectionSlot[];
     };
   } | HyperfoldCheckout.NotFoundError | HyperfoldCheckout.InternalError;
 }

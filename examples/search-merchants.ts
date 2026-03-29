@@ -17,7 +17,7 @@ async function main() {
   console.log("=== Filter-based Search ===\n");
 
   console.log('Searching for merchants: "grocery shop"');
-  const groceryResults = await client.merchants.search({
+  const groceryResults = await client.checkout.merchants.search({
     query: "grocery shop",
     size: 5,
   });
@@ -29,7 +29,7 @@ async function main() {
   }
 
   console.log('\nSearching by category: "Beauty & Wellness"');
-  const beautyResults = await client.merchants.search({
+  const beautyResults = await client.checkout.merchants.search({
     category: "Beauty & Wellness",
     size: 5,
   });
@@ -43,7 +43,7 @@ async function main() {
   console.log("\n=== Agentic Prompt Extraction ===\n");
 
   console.log("Extracting merchants from natural-language prompt...");
-  const extracted = await client.merchants.extract({
+  const extracted = await client.checkout.merchants.extract({
     prompt:
       "I'm planning a dinner party and need a good butcher shop, " +
       "a wine merchant, and a florist, all ideally in central London.",
@@ -60,7 +60,7 @@ async function main() {
   if (extracted.data && extracted.data.length > 0) {
     const merchantId = extracted.data[0].id;
     console.log(`\nFetching details for merchant: ${merchantId}`);
-    const details = await client.merchants.get(merchantId);
+    const details = await client.checkout.merchants.get(merchantId);
     console.log(`  Name: ${details.data.name}`);
     console.log(`  Capabilities: ${details.data.capabilities.join(", ")}`);
   }
