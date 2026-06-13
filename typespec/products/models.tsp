@@ -8,23 +8,21 @@ namespace HyperfoldCheckout.Product;
 model ProductVariant {
   id: string;
   name: string;
-  price: HyperfoldCheckout.BigDecimalString;
-  currency: HyperfoldCheckout.Currency;
+  price: HyperfoldCheckout.Money;
   sku?: string;
-  inStock: boolean;
+  in_stock: boolean;
   attributes?: HyperfoldCheckout.StringMap;
 }
 
 model ProductSummary {
   id: string;
-  merchantId: string;
+  merchant_id: string;
   name: string;
   description?: string;
-  price: HyperfoldCheckout.BigDecimalString;
-  currency: HyperfoldCheckout.Currency;
+  price: HyperfoldCheckout.Money;
   category?: string;
-  imageUrl?: string;
-  inStock: boolean;
+  image_url?: string;
+  in_stock: boolean;
 }
 
 model ProductDetails extends ProductSummary {
@@ -32,7 +30,7 @@ model ProductDetails extends ProductSummary {
   brand?: string;
   attributes?: HyperfoldCheckout.StringMap;
   variants?: ProductVariant[];
-  createdAt: HyperfoldCheckout.Timestamp;
+  created_at: HyperfoldCheckout.Timestamp;
 }
 
 // ── Recommendations ─────────────────────────────────────

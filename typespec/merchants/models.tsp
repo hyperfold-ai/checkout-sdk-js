@@ -20,7 +20,7 @@ model MerchantAddress {
   line2?: string;
   city: string;
   state?: string;
-  postalCode: string;
+  postal_code: string;
   country: string;
 }
 
@@ -29,7 +29,7 @@ model MerchantSummary {
   name: string;
   description?: string;
   category: string;
-  logoUrl?: string;
+  logo_url?: string;
   rating?: float32;
 }
 
@@ -38,15 +38,15 @@ model MerchantDetails extends MerchantSummary {
   website?: string;
   phone?: string;
   email?: string;
-  operatingHours?: OperatingHours;
+  operating_hours?: OperatingHours;
   capabilities: string[];
-  createdAt: HyperfoldCheckout.Timestamp;
+  created_at: HyperfoldCheckout.Timestamp;
 }
 
 // ── Checkout Capabilities ───────────────────────────────
 
 model MerchantCapabilities {
-  merchantId: string;
+  merchant_id: string;
 
   @doc("ISO-4217 currency codes the merchant accepts")
   currencies: HyperfoldCheckout.Currency[];
@@ -55,10 +55,10 @@ model MerchantCapabilities {
   countries: string[];
 
   @doc("Accepted payment methods (e.g. card, apple_pay, google_pay, bank_transfer)")
-  paymentMethods: string[];
+  payment_methods: string[];
 
   @doc("Supported delivery/fulfilment methods")
-  deliveryMethods: string[];
+  delivery_methods: string[];
 
   @doc("Additional merchant features (e.g. gift_wrapping, subscriptions, loyalty_points)")
   features: string[];

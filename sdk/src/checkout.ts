@@ -4,15 +4,44 @@ import type { HyperfoldCheckoutOptions } from "./types.js";
 import { Merchants } from "./resources/merchants.js";
 import { Products } from "./resources/products.js";
 import { Services } from "./resources/services.js";
-import { Checkouts } from "./resources/checkouts.js";
+import { Sessions } from "./resources/sessions.js";
 
-export default class HyperfoldCheckout {
-  private readonly _defaults: HyperfoldCheckoutOptions;
-
+/**
+ * The checkout namespace — all checkout features live under this object.
+ *
+ * ```ts
+ * // Discovery
+ * await hf.checkout.merchants.search({ query: "grocery" });
+ * await hf.checkout.merchants.capabilities("merchant_123");
+ * await hf.checkout.products.search({ query: "bread" });
+ * await hf.checkout.products.extract({ prompt: "organic eggs and butter" });
+ * await hf.checkout.services.search({ query: "haircut" });
+ *
+ * // Session lifecycle
+ * const session = await hf.checkout.sessions.create({ input: { type: "text", prompt: "..." } });
+ * await session.items.add({ items: [...] });
+ * await session.place({ wallet_id: "wal_..." });
+ * ```
+ */
+export class Checkout {
   readonly merchants: Merchants;
   readonly products: Products;
   readonly services: Services;
-  readonly checkouts: Checkouts;
+  readonly sessions: Sessions;
+
+  /** @internal */
+  constructor(client: ReturnType<typeof createClient<paths>>, defaults: HyperfoldCheckoutOptions) {
+    this.merchants = new Merchants(client, defaults);
+    this.products = new Products(client, defaults);
+    this.services = new Services(client, defaults);
+    this.sessions = new Sessions(client, defaults);
+  }
+}
+
+export default class Hyperfold {
+  private readonly _defaults: HyperfoldCheckoutOptions;
+
+  readonly checkout: Checkout;
 
   constructor(options: HyperfoldCheckoutOptions = {}) {
     this._defaults = {
@@ -22,10 +51,7 @@ export default class HyperfoldCheckout {
 
     const client = createClient<paths>({ baseUrl: this._defaults.baseUrl });
 
-    this.merchants = new Merchants(client, this._defaults);
-    this.products = new Products(client, this._defaults);
-    this.services = new Services(client, this._defaults);
-    this.checkouts = new Checkouts(client, this._defaults);
+    this.checkout = new Checkout(client, this._defaults);
   }
 
   /** Current default API key. */
@@ -46,13 +72,13 @@ export default class HyperfoldCheckout {
    * so headers are committed to the Request before the event loop yields.
    *
    * ```ts
-   * const client = new HyperfoldCheckout();
+   * const client = new Hyperfold();
    *
    * // Chain in a single expression — safe for concurrent handlers:
-   * await client.withApiKey(userKey).products.search({ query: "shoes" });
+   * await client.withApiKey(userKey).checkout.products.search({ query: "shoes" });
    *
    * // Or pass the key per-request via RequestOptions:
-   * await client.products.search({ query: "shoes" }, { apiKey: userKey });
+   * await client.checkout.products.search({ query: "shoes" }, { apiKey: userKey });
    * ```
    */
   withApiKey(apiKey: string): this {
